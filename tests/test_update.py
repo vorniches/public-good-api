@@ -17,9 +17,9 @@ from public_good.update import FetchOutcome, due_sources, run_update
 PRESS_URL = "https://esg.x5.ru/page-data/ru/news/page/1/page-data.json"
 
 
-def test_due_sources_follow_the_schedule():
-    assert due_sources(date(2026, 12, 7)) == ["x5-navigator", "x5-press", "fund", "tochno"]
-    assert due_sources(date(2026, 12, 8)) == ["x5-press", "fund"]
+def test_weekly_run_fetches_every_source():
+    for day in (date(2026, 12, 7), date(2026, 12, 8)):
+        assert due_sources(day) == ["x5-navigator", "x5-press", "fund", "tochno"]
 
 
 @pytest.fixture

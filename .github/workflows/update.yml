@@ -1,18 +1,17 @@
 name: update
 
 # Scheduled operation (master plan, section 6 and phase 7).
-# Every day: the X5 press center and the fund news. Mondays: also the X5 Navigator and
-# the tochno.st datasets. A new data release is published only when the content hash
-# changed and validation passed; otherwise nothing is published. The pipeline state is
-# kept in the `pipeline-state` pre-release for the next run.
+# Once a week (Mondays): every source. A new data release is published only when the
+# content hash changed and validation passed; otherwise nothing is published. The
+# pipeline state is kept in the `pipeline-state` pre-release for the next run.
 
 on:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 3 * * 1"
   workflow_dispatch:
     inputs:
       sources:
-        description: "Sources: auto (due today), all, or a comma-separated list of x5-navigator, x5-press, fund, tochno"
+        description: "Sources: auto (all, as the weekly run), all, or a comma-separated list of x5-navigator, x5-press, fund, tochno"
         default: auto
         required: true
       publish:

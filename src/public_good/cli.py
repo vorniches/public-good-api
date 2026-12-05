@@ -249,7 +249,7 @@ def sample(
 def update(
     sources: Annotated[
         str,
-        typer.Option(help="Comma-separated sources, 'auto' (due today) or 'all'."),
+        typer.Option(help="Comma-separated sources, 'auto' (the scheduled set) or 'all'."),
     ] = "auto",
     data_dir: DataDir = Path("data"),
     publish: Annotated[

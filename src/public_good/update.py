@@ -5,7 +5,7 @@ One run:
 1. Restore the pipeline state (staging, state.db, newest snapshot bodies) from the
    `pipeline-state` release, or from the latest data release before the first run. A local
    data directory that already has state.db is used as it is.
-2. Fetch the sources due today.
+2. Fetch the sources due (all of them; the run is weekly).
 3. Parse the fetched sources. A source whose fetch crashed is not parsed; the build keeps
    its last good records and the manifest marks it stale.
 4. Build, validate against the latest release.
@@ -39,11 +39,9 @@ FETCHERS = {
     "fund": fund.fetch,
     "tochno": tochno.fetch,
 }
-# Master plan, section 6: the press center and fund news daily; the Navigator and the
-# tochno.st catalog weekly (Mondays, with the daily sources).
-DAILY = ("x5-press", "fund")
+# Master plan, section 6 checked the press center and fund news daily; the owner chose
+# one weekly run of every source (2026-12-05).
 WEEKLY = ("x5-navigator", "x5-press", "fund", "tochno")
-WEEKLY_DAY = 0  # Monday
 STATE_TAG = "pipeline-state"
 STATE_NOTES = (
     "Служебный выпуск: состояние конвейера для следующего планового запуска (staging, "
@@ -52,7 +50,8 @@ STATE_NOTES = (
 
 
 def due_sources(day: date) -> list[str]:
-    return list(WEEKLY if day.weekday() == WEEKLY_DAY else DAILY)
+    """Sources a scheduled run fetches: all of them, once a week."""
+    return list(WEEKLY)
 
 
 # Fetch ---------------------------------------------------------------------------------
