@@ -1,0 +1,26 @@
+# Production: one container behind the host nginx (deploy/nginx-api.grm.sh.conf).
+# On the server: cd /srv/services/public-good-api && git pull &&
+#   docker compose -f deploy/compose.yaml up -d --build
+name: public-good-api
+
+services:
+  api:
+    build:
+      context: ..
+    image: public-good-api:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8030:8000"
+    volumes:
+      - releases:/data
+    environment:
+      PG_CHECK_INTERVAL: "3600"
+    mem_limit: 768m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  releases:
