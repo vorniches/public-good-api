@@ -1,0 +1,21 @@
+alias,oktmo,variant,source,note
+Республика Северная Осетия,90000000,,,"Seed, source-research.md section 4: X5 short name of Республика Северная Осетия — Алания (X5 chips)"
+Республика Удмуртия,94000000,,,"Seed, source-research.md section 4: X5 name of Удмуртская Республика (X5 chips)"
+Ханты-Мансийский АО,71800000,,,"Seed, source-research.md section 4: X5 abbreviation (X5 chips)"
+Еврейская АО,99000000,,,"Seed, source-research.md section 4: X5 abbreviation (X5 chips)"
+Тюменская область,71000000,,x5_navigator,"Seed, master plan section 5: X5 lists Тюменская область, ХМАО and ЯНАО as separate chips, so its Тюменская область is the region without the okrugs"
+ХМАО,71800000,,,"Seed, source-research.md section 4: abbreviation in the fund's Ministry of Justice report (not a v1 source)"
+Чувашская Республика – Чувашия,97000000,,,"Seed, source-research.md section 4: full name in the fund's Ministry of Justice report (not a v1 source)"
+Город Москва,45000000,,,"Seed, source-research.md section 4: spelling in the fund's Ministry of Justice report (not a v1 source)"
+Тюменская область,71000000,,fund,"Seed, source-research.md section 4: the fund's Ministry of Justice report lists Тюменская область with the other regions; read as the region without the okrugs, as for X5"
+Ямало-Ненецкий АО,71900000,,,Found while parsing X5 chips: abbreviation of Ямало-Ненецкий автономный округ
+Архангельская область,11000000,,x5_navigator,"Found while parsing X5 chips: X5 has no Ненецкий АО chip; read as the region without the okrug, the same way as Тюменская область. Confirmed by the owner on 2026-12-05"
+Архангельская область,11000000,,tochno_settlements,Found while parsing settlements: the file lists Ненецкий автономный округ as a separate region
+Тюменская область,71000000,,tochno_settlements,Found while parsing settlements: the file lists Ханты-Мансийский and Ямало-Ненецкий автономные округа as separate regions
+г. Москва,45000000,,,Found while parsing settlements: city prefix «г.»
+г. Санкт-Петербург,40000000,,,Found while parsing settlements: city prefix «г.»
+г. Севастополь,67000000,,,Found while parsing settlements: city prefix «г.»
+Кемеровская область – Кузбасс,32000000,,,Found while parsing settlements: full official name of Кемеровская область
+Архангельская область и Ненецкий АО,11000000,with_okrugs,tochno_mun_demography,Found while parsing mun_demography: the composite region; its municipalities have OKTMO codes of both Архангельская область (115-117) and Ненецкий АО (118)
+Тюменская область,71000000,with_okrugs,tochno_mun_demography,Found while parsing mun_demography: the composite region; its municipalities include ХМАО (OKTMO 718) and ЯНАО (OKTMO 719)
+Республика Саха,98000000,,,Found while parsing mun_demography: short name of Республика Саха (Якутия)

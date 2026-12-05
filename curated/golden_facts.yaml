@@ -1,0 +1,81 @@
+# Golden facts: known facts that staging must reproduce (master plan, section 7).
+# Each fact is a query over the staging views (data/staging.duckdb) and the exact rows it
+# must return. Checked by `uv run public-good check` and by tests/test_golden.py.
+# A fact that stops holding because a source changed is reviewed, not silently updated.
+
+facts:
+  - id: fund_grant_win
+    statement: INN 9722063172 has application 26-1-010620, winner, 990,000 rubles
+    sql: |
+      SELECT inn, req_num, winner, money_req_grant, project_title
+      FROM grant_application WHERE req_num = '26-1-010620'
+    expect:
+      - ["9722063172", "26-1-010620", true, 990000.0, "Ясные рецепты"]
+
+  - id: fund_grant_not_won
+    statement: 25-2-008417 (the fund's application that did not win) is absent
+    sql: SELECT count(*) FROM grant_application WHERE req_num = '25-2-008417'
+    expect:
+      - [0]
+
+  - id: fund_applications
+    statement: the fund's INN has exactly one winning application
+    sql: SELECT count(*) FROM grant_application WHERE inn = '9722063172'
+    expect:
+      - [1]
+
+  - id: x5_foodsharing_chips
+    statement: X5 foodsharing has 7 green regions and 2 legend chips
+    sql: |
+      SELECT is_legend, style, count(*) FROM current_x5_chip
+      WHERE project_slug = 'foodsharing' AND (is_legend OR style = 'green')
+      GROUP BY ALL ORDER BY ALL
+    expect:
+      - [false, green, 7]
+      - [true, green, 1]
+      - [true, grey, 1]
+
+  - id: x5_foodsharing_regions
+    statement: the 7 foodsharing regions, with Красноярский край as published
+    sql: |
+      SELECT territory_name FROM presence_claim
+      WHERE program_id = 'x5-foodsharing' AND status = 'present' ORDER BY 1
+    expect:
+      - [Красноярский край]
+      - [Москва]
+      - [Мурманская область]
+      - [Ростовская область]
+      - [Рязанская область]
+      - [Свердловская область]
+      - [Челябинская область]
+
+  - id: tyva_poverty_2024
+    statement: Тыва (OKTMO 93000000) has a 2024 share below the poverty line of 20.0%
+    sql: |
+      SELECT o.subject_id, t.oktmo, o.value FROM observation o
+      JOIN territory t ON t.id = o.subject_id
+      WHERE o.indicator_id = 'poverty_share' AND o.year = 2024 AND t.oktmo = '93000000'
+    expect:
+      - [r-93000000, "93000000", 20.0]
+
+  - id: fund_news_results
+    statement: fund news vyruchaem-vmeste-28-30-maya-itogi is dated 2026-06-16 and classified as results
+    sql: |
+      SELECT published_at, doc_kind FROM document
+      WHERE id = 'fund-news-vyruchaem-vmeste-28-30-maya-itogi'
+    expect:
+      - ["2026-06-16", results]
+
+  - id: fund_news_announcement
+    statement: its announcement vyruchaem-vmeste-28-30-maya is dated 2026-05-27
+    sql: |
+      SELECT published_at, doc_kind FROM document
+      WHERE id = 'fund-news-vyruchaem-vmeste-28-30-maya'
+    expect:
+      - ["2026-05-27", announcement]
+
+  - id: press_items_2026_12_05
+    statement: the press center has 944 items as of 2026-12-05
+    sql: SELECT count(*) FROM current_press_item WHERE published_at <= '2026-12-05'
+    expect:
+      - [944]

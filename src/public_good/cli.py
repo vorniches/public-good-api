@@ -88,6 +88,76 @@ def fetch(
 
 
 @app.command()
+def parse(
+    target: Annotated[Target, typer.Argument(help="Source to parse, or 'all'.")],
+    data_dir: DataDir = Path("data"),
+) -> None:
+    """Parse the newest successful snapshots into data/staging.duckdb."""
+    from . import pipeline
+    from .parsers import MissingSnapshot
+
+    targets = list(pipeline.ORDER) if target is Target.all else [target.value]
+    try:
+        reports, content_hash, notes = pipeline.run(targets, data_dir, log=typer.echo)
+    except (pipeline.SpineMissing, pipeline.UnresolvedNames, MissingSnapshot, ValueError) as exc:
+        typer.echo(f"parse failed: {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+    typer.echo(
+        f"\n{'source':28} {'kind':20} {'records':>8} {'new':>7} {'same':>7} "
+        f"{'missing':>7} {'removed':>7}"
+    )
+    for report in reports:
+        for source_id, per_kind in report.stats.items():
+            for kind, s in per_kind.items():
+                typer.echo(
+                    f"{source_id:28} {kind:20} {s.records:>8} {s.new_versions:>7} "
+                    f"{s.unchanged:>7} {s.missing:>7} {s.removed:>7}"
+                )
+    typer.echo("\ninfo:")
+    for report in reports:
+        for source_id, info in report.info.items():
+            shown = {k: v for k, v in info.items() if k != "classes"}
+            typer.echo(f"  {source_id}: {json.dumps(shown, ensure_ascii=False, default=str)}")
+    if notes:
+        typer.echo("\nnotes:")
+        for note in notes:
+            typer.echo(f"- {note}")
+    typer.echo(f"\nstaging content hash: {content_hash}")
+
+
+@app.command()
+def check(data_dir: DataDir = Path("data")) -> None:
+    """Check staging: golden facts, territory resolution and counts."""
+    from .golden import check_golden, load_golden
+    from .staging import Staging
+
+    staging = Staging(data_dir)
+    failed = 0
+    try:
+        for fact, error in check_golden(staging, load_golden()):
+            state = "ok  " if error is None else "FAIL"
+            failed += error is not None
+            typer.echo(f"{state} {fact.id}: {fact.statement}")
+            if error:
+                typer.echo(f"     {error}")
+        for source_id, names, territories, curated in staging.rows(
+            """SELECT source_id, count(*), count(DISTINCT territory_id), sum(curated::INT)
+               FROM territory_alias GROUP BY 1 ORDER BY 1"""
+        ):
+            typer.echo(
+                f"names {source_id:28} {names:>4} spellings -> {territories:>4} territories "
+                f"({curated} through the alias file)"
+            )
+        for kind, n in staging.rows("SELECT kind, count(*) FROM territory GROUP BY 1 ORDER BY 1"):
+            typer.echo(f"territories {kind:18} {n:>6}")
+    finally:
+        staging.close()
+    if failed:
+        raise typer.Exit(1)
+
+
+@app.command()
 def status(data_dir: DataDir = Path("data")) -> None:
     """Show fetch runs and snapshot counts per source."""
     store = SnapshotStore(data_dir)

@@ -71,7 +71,100 @@ Open items for the next session:
 - Local `data/state.db.bak-before-reuse-basis` is the state database before the `reused` column was replaced by `reuse_basis`; it can be deleted.
 
 ## Session 2: parsing and reference spine
-Status: not started
+Status: done
+
+What is done:
+- Staging database `data/staging.duckdb` (`staging.py`): `source_record` plus one typed table per record kind (`stg_x5_project`, `stg_x5_chip`, `stg_x5_shelf_item`, `stg_press_item`, `stg_fund_news`, `stg_fund_direction`, `stg_fund_project`, `stg_rc_object`, `stg_rc_observation`, `stg_settlement`, `stg_mun_demography`, `stg_grant_application`). Typed tables keep the payload of every version; `current_*` views show the latest version of each record that is not removed.
+- Upsert by natural key: an unchanged hash moves `last_seen_at` and `last_snapshot_id`; a changed hash adds a version and keeps the old one; a record missing from a parse of new snapshots gets `missing_count + 1`, and `removed_at` at the second such parse in a row. Observation times are snapshot `fetched_at` values, never parse times, so re-parsing the same snapshots changes nothing.
+- Derived tables rebuilt on every parse: `territory`, `territory_alias`, `indicator`, `organization`, `organization_name`, `fund_news_class`, `parse_input`. Views in the shape of master plan section 4: `program`, `presence_claim`, `grant_application`, `observation`, `document`.
+- CLI: `uv run public-good parse {x5-navigator|x5-press|fund|tochno|all}` (tochno first: the others resolve region names against its spine; each target runs in one transaction and rolls back on any error, including an unresolved name) and `uv run public-good check` (golden facts, resolution summary, territory counts).
+- Reference spine (`territories.py`): country, 8 federal districts and 87 region objects from `regions_collection`; 5 regions only in grants (ДНР 21000000, Запорожская 23000000, ЛНР 43000000, Иные территории, включая Байконур 55000000, Херсонская 74000000) with the grants codes; ISO 3166-2 codes and federal districts from `settlements` (most frequent value per region); 2,266 municipalities from `mun_demography`, parent region by OKTMO prefix; 4,547 named settlements with OKTMO and coordinates.
+- Resolution: exact match after normalization (case, «ё»/«е», every dash and the spaces around it, runs of spaces), first `curated/territory_aliases.csv` (source-specific rows, then rows for any source), then the canonical names. Nothing fuzzy.
+- Parsers (`parsers/`): X5 Navigator, X5 press center, fund, tochno.st. They read only the newest successful snapshot of each URL; tests run offline.
+- Curated files: `curated/territory_aliases.csv` (20 rows, each with a note), `curated/indicators.csv` (20 indicators), `curated/golden_facts.yaml` (9 facts as SQL over the staging views).
+- New dependency: PyYAML.
+
+Acceptance:
+1. Phase 1: every region name resolves to exactly one territory, zero unresolved:
+
+   | Source | Spellings | Territories | Through the alias file |
+   |---|---|---|---|
+   | X5 chips | 75 | 75 | 7 |
+   | `pres_grants` (winners) | 90 | 90 | 0 |
+   | `regions_collection` | 96 | 96 | 0 |
+   | `settlements` | 85 | 85 | 6 |
+   | `mun_demography` | 80 | 80 | 3 |
+
+   Grants also carry an OKTMO next to the region name; every resolved territory has that same OKTMO (checked on every parse).
+2. Phase 2 (parse):
+   - X5 Navigator: 16 projects, 1,230 chips (77 on 14 pages, 76 on `Discounts` and `buylocal`, Калининградская область missing there), 2 legend chips per page. Green region chips: foodsharing 7, certificates 6, fish 23, franchising 35, buylocal 72, Discounts 74, communities 67, the other 9 pages 75, as in source-research.md section 1. Presence claims: 959 present, 239 absent; no claim for the 2 missing chips. 5 «Большая полка» items (Фермерские островки, Академия фермеров, Агроагрегатор, Агроконтракт, ОКОЛО) with the link https://bolshayapolka.ru/.
+   - Fund: 290 news, all with a date (2024-05-27 to 2026-12-04); 3 directions with 8 project cards.
+   - `pres_grants`: 36,651 winners of 195,553 rows (False 158,855, empty 47), `req_num` unique, 15,982 organizations by INN, 18,855 name spellings; 2 INNs have two OGRNs (the newest application's OGRN is kept, `ogrn_variants` records the count).
+   - Press center: 944 items, 944 distinct ids, all with a date (2019-03-25 to 2026-12-01) and an X5 program tag (21 distinct tags); 940 with a PDF link.
+   - Indicators: all 20 loaded for all 96 objects (country, 8 federal districts, 87 regions), every year in the file (37,152 observations).
+3. Golden facts: 9 of 9 hold (`uv run public-good check`).
+4. `parse all` on a fresh staging database and again with no new snapshots: the same content hash over all staging tables, `4de3e43bc7abf875fc3cd3af8214433017f370d85c102acff9ddf9533ca20c35`.
+5. `uv run pytest`: 78 passed (offline; `tests/test_pipeline.py` runs `parse all` on stored fixtures and small generated tochno.st files). `uv run ruff check`: clean.
+
+Volume baseline (current records per source, first baseline for session 3):
+
+| Source | Kind | Records |
+|---|---|---|
+| x5_navigator | x5_project | 16 |
+| x5_navigator | x5_chip | 1,230 |
+| x5_navigator | x5_shelf_item | 5 |
+| x5_press | press_item | 944 |
+| fund | fund_news | 290 |
+| fund | fund_direction | 3 |
+| fund | fund_project | 8 |
+| tochno_pres_grants | grant_application | 36,651 |
+| tochno_regions_collection | rc_object | 96 |
+| tochno_regions_collection | rc_observation | 37,152 |
+| tochno_mun_demography | mun_year | 33,896 (2,266 municipalities, 2000-2024) |
+| tochno_settlements | settlement_row | 21,507 |
+
+Press center figures finding (decides what session 3 extracts figures from): `contentRu` carries the figures of the PDF. Sample: 9 food-aid items, one per year 2019-2026 plus `080825`; PDFs downloaded once for the check, not stored. In 8 items every number in the PDF text is also in `contentRu` (differences are only in writing, for example "20 тыс." against "20 000"). In `101126` (2026-11-10) the web text is newer than the PDF: 15 and 8.6 million rubles against 14 and 7.6 million in the PDF. Session 3 should extract figures from `contentRu` (stored for every item) and keep the PDF as a link.
+
+Fund news classification (rules in `parsers/fund_classes.py`, first match wins, the rule name is stored in `fund_news_class.rule`):
+
+| Class | Count |
+|---|---|
+| other | 96 |
+| results | 74 |
+| announcement | 59 |
+| story | 25 |
+| monthly_report | 20 |
+| contest | 10 |
+| event | 6 |
+
+"other" is mostly appointments, research, partnerships, awards and recipes. The text rules (opening 300 characters) are the weakest; a reviewer should look at `text_invitation` and `text_outcome` items before session 3 relies on the classes.
+
+Deviations from the session document:
+- Statistics natural key is (indicator code, object name, year, breakdown) instead of (indicator code, OKTMO, year, breakdown): the composite regions share the OKTMO of the region without the okrugs (Архангельская 11000000, Тюменская 71000000).
+- `curated/territory_aliases.csv` has a fifth column, `variant` (`with_okrugs` or empty): OKTMO alone cannot name the composite regions. The same spelling can map differently per source: «Тюменская область» is the region without the okrugs in X5 and `settlements`, and the composite in `mun_demography` (its municipalities include OKTMO 718 and 719).
+- Territory ids: `ru`, `fd-<slug>`, `r-<OKTMO>` (composites `r-<OKTMO>-with-okrugs`), `m-<OKTMO>`, `s-<OKTMO>` (`s-<OKTMO>-<slug>` when one OKTMO has several named settlements).
+- Removal counts parses of new snapshots: two fetches parsed together count once.
+- `curated/indicators.csv` has the source code next to the source name (names are not unique: Y477110463 and Y477130060 share one). The source placeholders are kept as published: breakdown `CD` (no breakdown) and unit `ND` for three indicators.
+- Schema 1.1.0 (`schema.sql`): `territory` gained `lat`, `lon`, `origin_source_id`; `source_record` gained `last_snapshot_id` and `missing_count`. The unused copies of these tables in `data/state.db` keep the 1.0.0 shape (`CREATE TABLE IF NOT EXISTS`).
+- Staging-only columns: `organization.ogrn_variants`; `territory_alias.basis`.
+- Federal districts: ДНР, ЛНР, Запорожская, Херсонская and Байконур get the country as parent (no source gives their district). Крым and Севастополь have no ISO code (the `settlements` file has the placeholder `ISO`); the other 83 regions have unique codes.
+- 665 of 4,547 settlements get their region as parent: their district OKTMO is not among the `mun_demography` municipalities.
+- X5 results text is read from positioned Tilda elements in (top, left) order; a figure and its unit can be separate lines ("629" ... "тонн"). `buylocal` has no results block.
+- Fund pages have two layouts for the date (next to the share buttons when there is a header image, otherwise in the info block). Event pages also give a place and a date range, stored raw.
+- `monthly_report` includes the one quarterly report (`otchet-za-pervyj-kvartal`).
+- Press items: `programs` holds X5 program ids, stored as a JSON list (`program_ids`); `formats` titles are stored too. X5 program tags are kept as published, including zero-width spaces in two tags.
+- Zip archives are extracted once into `data/extracted/<blob sha256>/` (the `pres_grants` Parquet is 1 GB).
+
+Open items for the next session:
+- Use `contentRu` for press figures (finding above).
+- Program crosswalk: the `program` view gives the ids to map (`x5-<slug>`, `x5-shelf-<name>`, `fund-<direction>`, `fund-<direction>-<card>`).
+- Foodsharing chip «Красноярский край» is kept as X5 publishes it (r-04000000); the Ministry of Justice report has Краснодарский край.
+- Fund classes: review the text-rule items; 96 items are "other".
+- Local `data/extracted/` (1 GB) is a cache and can be deleted at any time.
+
+Review by the owner (2026-12-05):
+- `curated/territory_aliases.csv`: accepted as is, including X5 «Архангельская область» read as the region without Ненецкий АО (r-11000000).
+- `curated/indicators.csv`: the 20 indicators accepted as is.
 
 ## Session 3: links and release
 Status: not started

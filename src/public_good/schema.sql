@@ -1,4 +1,5 @@
--- Public Good API schema, version 1.0.0.
+-- Public Good API schema, version 1.1.0 (1.0.0 plus the session 2 amendments noted in
+-- docs/progress.md).
 -- One relational schema for the local state database, the API database and the dump
 -- (master plan, section 4). SQLite dialect; DuckDB reads it through its SQLite extension.
 --
@@ -17,7 +18,7 @@ CREATE TABLE IF NOT EXISTS schema_meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
-INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('schema_version', '1.0.0');
+INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('schema_version', '1.1.0');
 
 -- Provenance -----------------------------------------------------------------
 
@@ -65,8 +66,9 @@ CREATE INDEX IF NOT EXISTS snapshot_url ON snapshot (url, fetched_at);
 CREATE INDEX IF NOT EXISTS snapshot_source ON snapshot (source_id, run_id);
 
 CREATE TABLE IF NOT EXISTS source_record (
-    id            INTEGER PRIMARY KEY,
-    snapshot_id   INTEGER NOT NULL REFERENCES snapshot (id),
+    id               INTEGER PRIMARY KEY,
+    snapshot_id      INTEGER NOT NULL REFERENCES snapshot (id),  -- where this version was first seen
+    last_snapshot_id INTEGER NOT NULL REFERENCES snapshot (id),  -- newest snapshot that had it
     source_id     TEXT NOT NULL REFERENCES source (id),
     record_kind   TEXT NOT NULL,           -- 'x5_project', 'x5_chip', 'press_item', 'fund_news', ...
     natural_key   TEXT NOT NULL,
@@ -74,6 +76,7 @@ CREATE TABLE IF NOT EXISTS source_record (
     first_seen_at TEXT NOT NULL,
     last_seen_at  TEXT NOT NULL,
     removed_at    TEXT,
+    missing_count INTEGER NOT NULL DEFAULT 0,  -- successful fetches in a row without it
     UNIQUE (source_id, record_kind, natural_key, record_sha256)
 );
 
@@ -88,8 +91,11 @@ CREATE TABLE IF NOT EXISTS territory (
     okato      TEXT,
     iso_3166_2 TEXT,
     parent_id  TEXT REFERENCES territory (id),
+    lat        REAL,                       -- settlements: coordinates from tochno.st settlements
+    lon        REAL,
     valid_from TEXT,
-    valid_to   TEXT
+    valid_to   TEXT,
+    origin_source_id TEXT REFERENCES source (id)  -- the source the territory was built from
 );
 CREATE INDEX IF NOT EXISTS territory_oktmo ON territory (oktmo);
 
