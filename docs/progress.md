@@ -256,4 +256,64 @@ Open items:
 - 10 unresolved town hits (Киров ×7, Зеленогорск, Гурьевск, Благовещенск) stay unresolved by design.
 
 ## Session 4: interfaces and schedule
-Status: not started
+Status: done, except deployment (no VM chosen; pending) and a scheduled run with a real source change (none happened on 2026-12-05; see acceptance 3).
+
+What is done:
+- Query layer (`queries.py`): territory profile, program coverage, organizations, grants, documents, indicators and observations, territory comparison, FTS5 search, sources and freshness. Read-only (`mode=ro&immutable=1`), a small connection pool. REST and MCP call these functions with the same arguments.
+- Provenance on every record: `source_id`, `source_name`, `source_url`, `period` (`{start, end}` or null), `fetched_at`; mentions and links also `basis` and `confidence`. Every response carries the two caveats; an empty result carries the note «Запись не найдена. Это не означает, что деятельности нет.»; an unknown id is a 404 with the same wording. `candidate` mentions only with `include_candidates=true` (an organization reports how many were hidden).
+- REST (`api.py`, `models.py`): FastAPI, read-only, `/v1`, the endpoints of the session document plus `GET /v1/documents/{id}` and `GET /v1/search`; cursor pagination; OpenAPI 3.1 with Russian descriptions and examples. `openapi.json` is now a release asset and is listed in the manifest. `uv run public-good openapi` writes it.
+- MCP (`mcp_server.py`): MCP Python SDK 2.3 (`MCPServer`), eight tools `search`, `get_territory_profile`, `get_program_coverage`, `find_organizations`, `list_grants`, `compare_territories`, `get_document`, `get_sources_and_freshness`, all read-only; every description ends with both caveats. Mounted in the REST app at `/mcp` (streamable HTTP, stateless, JSON responses) and runnable over stdio: `uv run public-good mcp --db path/to/public-good.sqlite`.
+- Serving (`serve.py`, `Dockerfile`): `uv run public-good serve` asks GitHub which release is latest (the redirect of `/releases/latest`, no token), downloads `manifest.json` and `public-good.sqlite.gz` of that tag, checks the SHA-256 of both the archive and the unpacked file against the manifest, then serves it; every `PG_CHECK_INTERVAL` seconds (default 3600) it repeats the check and switches only after a verified download. A failed download keeps the current database; at start without network it falls back to the newest verified local copy. One container, data in the `/data` volume.
+- Scheduled operation (`update.py`, `.github/workflows/update.yml`, `uv run public-good update`): restore the state, fetch, parse the fetched sources, build, validate against the latest release, publish only when the content hash changed and validation passed, then save the state. Step summary and an artifact with manifest, validation, CHANGES.md and `update.json` per run.
+- README in Russian (what the service answers and what it cannot, dump and stable URLs, `curl` examples, MCP connection, the caveats, sources and attribution, schedule).
+
+Acceptance:
+1. Phase 5:
+   - The OpenAPI document validates (`openapi-spec-validator`), version 3.1.0, 14 paths, GET only.
+   - Contract tests (`tests/test_api.py`): 26 requests covering every list route and every detail route on a release built from the fixtures; every record has the five provenance fields and a `source_url`; pagination by cursor; a cursor of another dataset version is refused; 404 and empty results say "no record found".
+   - Examples on the real release `data-2026.12.05`, REST and MCP:
+     - Фудшеринг: 7 Navigator regions (Красноярский край, Москва, Мурманская, Ростовская, Рязанская, Свердловская, Челябинская области), each with `source_url` https://x5region.ru/foodsharing and period 2025; alongside 84 press releases, 14 fund news and the project page; 100 reported figures; 39 regions where the chip says absent but a document names the program and the region (`disagreements`).
+     - INN 9722063172: `26-1-010620` («Ясные рецепты», 990,000 ₽, winner), source https://tochno.st/datasets/pres_grants; the losing `25-2-008417` is not returned; the organization shows the `grant_for` link to «Ясные рецепты».
+     - Тыва (by id or by name): poverty share 20.0 for 2024; 11 programs present, 5 absent; 63 winning applications, 8 in 2024-2026 from 6 organizations (as in master plan section 2).
+     - Comparison Тыва / Курская / Рязанская: Курская 11 present, 5 absent, 229 wins, 6.3%; Рязанская 15 and 1, 174 wins, 9.3%.
+     - Мурманская область, topic «гуманитарной помощи»: МРОО «Добросвет» (the master plan example).
+2. Phase 6: an MCP client lists the eight tools over HTTP, in process and over stdio; for eight questions the tool's structured output equals the REST JSON (`test_mcp_over_http_gives_the_same_answer_as_rest`); outputs carry provenance and both caveats; "no record" reaches the agent as a tool error with the same wording.
+3. Phase 7, on GitHub Actions (workflow `update`, both started by hand with `sources=auto`, `publish=true`, all four sources):
+
+   | Run | State restored from | Duration | New bodies | Content hash | Result |
+   |---|---|---|---|---|---|
+   | [47558938384](https://github.com/vorniches/public-good-api/actions/runs/47558938384) | `data-2026.12.05` (first run) | 9 m 45 s | 0 | `f0d8861e…` = latest release | unchanged, nothing published, state saved to `pipeline-state` |
+   | [47559960373](https://github.com/vorniches/public-good-api/actions/runs/47559960373) | `pipeline-state` | 9 m 35 s | 0 | `f0d8861e…` = latest release | unchanged, nothing published, state saved |
+
+   Both runs: no crash, no stale source, no failed check; `pres_grants` answered the HEAD as unchanged and was not downloaded (the state archive leaves it out). The sources did not change on 2026-12-05 between the release and these runs, so the case "a run with a change publishes a release with a correct diff" has run only in `tests/test_update.py`: two consecutive runs on fixtures, the first unchanged (nothing published), the second with one changed press release publishes `2026.12.06` whose CHANGES.md shows exactly that record as changed. The first real change will be published by a weekly run.
+
+   A local run from an empty data directory (`update --sources all`, no publication) restored the state from `data-2026.12.05`, fetched all four sources, built `2026.12.05-2` and found the same content hash.
+4. `uv run pytest`: 160 passed. `uv run ruff check`: clean.
+
+Serving and connection details:
+- API URL: pending. The VM provider is not chosen (owner, 2026-12-05). The container was built and run locally: the first start downloaded and verified `data-2026.12.05` (SHA-256 `a2f749ef…`, equal to the manifest), REST and MCP answered the examples above, a restart reused the verified copy. Run: `docker build -t public-good-api . && docker run -p 8000:8000 -v public-good-data:/data public-good-api`.
+- MCP: `http://<host>:8000/mcp` (streamable HTTP), or stdio `uv run public-good mcp --db public-good.sqlite`. Client examples in the README.
+
+Schedule status: enabled. `.github/workflows/update.yml` runs every Monday at 03:17 UTC and fetches every source; manual runs through `workflow_dispatch`. The pipeline state lives in the pre-release `pipeline-state` (asset `state.tar.gz`, replaced after every successful run).
+
+Deviations from the session document:
+- Schedule: one weekly run of every source instead of daily checks of the press center and fund news (owner, 2026-12-05). Master plan section 6 still lists daily checks.
+- Pipeline state in a separate pre-release `pipeline-state`. A run that finds no change publishes nothing, but its ETags, snapshot rows and missing counters must reach the next run (otherwise a record missing twice would never be removed). A failed run saves no state, so the next run starts from the last good one.
+- A scheduled run parses only the sources it fetched; a source whose fetch crashed is not parsed and keeps its staged records (the manifest marks it stale).
+- A HEAD-first fetch compares with the recorded headers even when the body is not on disk, and the parse keeps staged records for an unchanged file it cannot read (`BlobNotLocal`, `keep_unchanged_missing`). Without this, every weekly run on a fresh runner downloaded the 952 MB `pres_grants` archive (seen in the local run before the change).
+- REST additions: `GET /v1/documents/{id}` and `GET /v1/search` (the counterparts of `get_document` and `search`); parameters `parent` (territories), `topic` and `territory` (organizations, the counterpart of `find_organizations`), `direction` and `q` (grants), `q` (documents), `subject_type` (observations), `include_candidates`.
+- `source_url` is the record's own page where the source has one (news, project page, press release); for tochno.st data files it is the dataset page, not the archive; otherwise the fetched URL. `fetched_at` is the newest fetch that still had the record. 15 programs named only in source texts (for example «Выручаем вместе», «Ясные рецепты») have the curated crosswalk file as their source (`source_id` `curated`, URL of `curated/program_crosswalk.csv`).
+- Territory filters include nested territories (a region includes its municipalities and settlements; documents naming a town count for its region). Grants of a town or district are not shown: their territory is the applicant's region.
+- Cursors are offsets bound to the dataset content hash; a cursor from another release is refused with 400.
+- The build adds six lookup indexes for the API (`API_INDEXES` in `build.py`); they change the file, not the content hash, so they reach users with the next published release. The API works on `data-2026.12.05` without them.
+- The MCP endpoint has DNS rebinding protection off: it is a public read-only service without credentials.
+- `public-good fetch` now shares `update.fetch_targets` with the scheduled run.
+
+Open items after v1:
+- Deployment: choose the VM provider, run the container, put the API URL into the README and the MCP examples.
+- Owner review of the Russian texts (README, OpenAPI descriptions, MCP tool descriptions): pending.
+- First real change through the schedule: check that the weekly run publishes a release with a correct CHANGES.md.
+- `find_organizations` / `topic` matches words in project titles and grant directions, all words required; «продовольственная помощь» in Мурманская область finds nothing, «гуманитарной помощи» finds «Добросвет». Application texts are not in v1.
+- `/v1/meta` staleness comes from the published manifest: a run that finds a source failing but no content change publishes nothing, so that staleness shows only in the run summary and artifact.
+- GitHub warns that `actions/checkout@v4`, `actions/upload-artifact@v4` and `astral-sh/setup-uv@v6` target Node.js 20; move to their Node 24 versions.
+- The Docker image is not published to a registry.
