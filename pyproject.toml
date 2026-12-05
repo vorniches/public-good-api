@@ -1,0 +1,36 @@
+[project]
+name = "public-good"
+version = "0.1.0"
+description = "Public-benefit initiatives in Russia: X5, the fund Vyruchaem and tochno.st as one database with provenance"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "duckdb>=2.0.1",
+    "httpx>=0.29.0",
+    "pyarrow>=26.0.1",
+    "selectolax>=1.0.2",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+public-good = "public_good.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

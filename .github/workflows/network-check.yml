@@ -1,0 +1,37 @@
+name: network-check
+
+# Phase 0 check (master plan, section 10): do the sources answer a GitHub-hosted runner?
+# One request per host; prints the HTTP status code of each.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request one URL per host
+        env:
+          UA: "public-good-api/0.1 (+https://github.com/${{ github.repository }})"
+        run: |
+          check() {
+            local method="$1" url="$2" code
+            if [ "$method" = HEAD ]; then
+              code=$(curl -sS -o /dev/null -w '%{http_code}' -I -A "$UA" --max-time 60 "$url" || echo "error")
+            else
+              code=$(curl -sS -o /dev/null -w '%{http_code}' -A "$UA" --max-time 60 "$url" || echo "error")
+            fi
+            echo "$code  $method $url"
+            echo "| $method | $url | $code |" >> "$GITHUB_STEP_SUMMARY"
+          }
+          echo "| Method | URL | Status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          check GET  "https://x5region.ru/"
+          sleep 5
+          check GET  "https://esg.x5.ru/page-data/ru/news/page/1/page-data.json"
+          check GET  "https://xn--80adk2ars2a3a.xn--p1ai/sitemap.xml"
+          check GET  "https://tochno.st/datasets.md"
+          check HEAD "https://storage.yandexcloud.net/tochno-st-catalog/Rosstat/data_settlements_115_v20240326/data_settlements_115_v20240326_csv.zip"
