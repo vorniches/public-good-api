@@ -256,7 +256,7 @@ Open items:
 - 10 unresolved town hits (Киров ×7, Зеленогорск, Гурьевск, Благовещенск) stay unresolved by design.
 
 ## Session 4: interfaces and schedule
-Status: done, except deployment (no VM chosen; pending) and a scheduled run with a real source change (none happened on 2026-12-05; see acceptance 3).
+Status: done, except a scheduled run with a real source change (none happened on 2026-12-05; see acceptance 3). API at https://api.grm.sh.
 
 What is done:
 - Query layer (`queries.py`): territory profile, program coverage, organizations, grants, documents, indicators and observations, territory comparison, FTS5 search, sources and freshness. Read-only (`mode=ro&immutable=1`), a small connection pool. REST and MCP call these functions with the same arguments.
@@ -291,8 +291,13 @@ Acceptance:
 4. `uv run pytest`: 160 passed. `uv run ruff check`: clean.
 
 Serving and connection details:
-- API URL: pending. The VM provider is not chosen (owner, 2026-12-05). The container was built and run locally: the first start downloaded and verified `data-2026.12.05` (SHA-256 `a2f749ef…`, equal to the manifest), REST and MCP answered the examples above, a restart reused the verified copy. Run: `docker build -t public-good-api . && docker run -p 8000:8000 -v public-good-data:/data public-good-api`.
-- MCP: `http://<host>:8000/mcp` (streamable HTTP), or stdio `uv run public-good mcp --db public-good.sqlite`. Client examples in the README.
+- API URL: https://api.grm.sh (docs `/docs`, OpenAPI `/openapi.json`), deployed on 2026-12-05 with the owner's confirmation on the owner's Hetzner machine (89.167.63.48, Ubuntu 24.04), next to the other services there:
+  - code in `/srv/services/public-good-api` (a clone of this repository), container from `deploy/compose.yaml`: `127.0.0.1:8030`, volume `public-good-api_releases` for the downloaded releases, memory limit 768 MB (about 126 MB in use after start), `restart: unless-stopped`;
+  - nginx: its own site file `/etc/nginx/sites-available/public-good-api` (copy of `deploy/nginx-api.grm.sh.conf`), like `demo.grm.sh`; the shared `gramini` file is untouched. TLS by Cloudflare, origin certificate `/etc/ssl/grm` (`*.grm.sh`), DNS by the `*.grm.sh` record on Cloudflare;
+  - checked from outside: `/healthz`, the Фудшеринг, INN and Тыва examples, MCP `tools/list` (8 tools), `/docs`, HTTP to HTTPS redirect; grm.sh, demo.grm.sh, gk.grm.sh, gramini.app, rndtv.me, vorniches.com still answer 200 after the reload;
+  - update: `cd /srv/services/public-good-api && git pull && docker compose -f deploy/compose.yaml up -d --build`. New data releases need no redeploy: the container switches by itself.
+  - Before this, the container was also run locally: the first start downloaded and verified `data-2026.12.05` (SHA-256 `a2f749ef…`, equal to the manifest); a restart reused the verified copy.
+- MCP: `https://api.grm.sh/mcp` (streamable HTTP), or stdio `uv run public-good mcp --db public-good.sqlite`. Client examples in the README.
 
 Schedule status: enabled. `.github/workflows/update.yml` runs every Monday at 03:17 UTC and fetches every source; manual runs through `workflow_dispatch`. The pipeline state lives in the pre-release `pipeline-state` (asset `state.tar.gz`, replaced after every successful run).
 
@@ -310,7 +315,7 @@ Deviations from the session document:
 - `public-good fetch` now shares `update.fetch_targets` with the scheduled run.
 
 Open items after v1:
-- Deployment: choose the VM provider, run the container, put the API URL into the README and the MCP examples.
+- The server shares 3.7 GB of memory with about fifteen other containers; watch memory if the dataset grows.
 - Owner review of the Russian texts (README, OpenAPI descriptions, MCP tool descriptions): pending.
 - First real change through the schedule: check that the weekly run publishes a release with a correct CHANGES.md.
 - `find_organizations` / `topic` matches words in project titles and grant directions, all words required; «продовольственная помощь» in Мурманская область finds nothing, «гуманитарной помощи» finds «Добросвет». Application texts are not in v1.

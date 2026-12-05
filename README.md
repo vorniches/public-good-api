@@ -58,12 +58,12 @@ gunzip public-good.sqlite.gz
 
 ## REST API
 
-Публичный адрес API пока не назначен (сервер не развёрнут). API можно запустить у себя (см. «Запуск») — тогда базовый адрес `http://127.0.0.1:8000`. Документация: `/docs`, описание OpenAPI: `/openapi.json`.
+Адрес: **https://api.grm.sh**. Интерактивная документация: https://api.grm.sh/docs, описание OpenAPI: https://api.grm.sh/openapi.json. API можно запустить и у себя (см. «Запуск») — тогда базовый адрес `http://127.0.0.1:8000`.
 
 Все запросы только на чтение, префикс `/v1`, ответы в JSON. Списки постраничные: передайте `next_cursor` из ответа в параметр `cursor`. Территории и программы можно указывать по id или по названию.
 
 ```sh
-API=http://127.0.0.1:8000
+API=https://api.grm.sh
 
 # Профиль территории: программы X5 (есть и нет), документы, гранты, показатели
 curl "$API/v1/territories/r-93000000"
@@ -116,10 +116,10 @@ curl "$API/v1/meta"
 
 Те же запросы доступны ИИ-агентам как инструменты MCP: `search`, `get_territory_profile`, `get_program_coverage`, `find_organizations`, `list_grants`, `compare_territories`, `get_document`, `get_sources_and_freshness`. Ответы совпадают с ответами REST на те же вопросы. Описание каждого инструмента содержит обе оговорки.
 
-**По HTTP** (streamable HTTP), если сервер запущен: адрес `http://127.0.0.1:8000/mcp`. Например, для Claude Code:
+**По HTTP** (streamable HTTP): адрес `https://api.grm.sh/mcp`. Например, для Claude Code:
 
 ```sh
-claude mcp add --transport http public-good http://127.0.0.1:8000/mcp
+claude mcp add --transport http public-good https://api.grm.sh/mcp
 ```
 
 **Локально по stdio** против скачанного дампа:
