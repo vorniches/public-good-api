@@ -1,0 +1,23 @@
+parent_id,child_id,relation,basis,note
+collectingfoodaid,korzina-dobroty,includes,source_page,"X5 Navigator collectingfoodaid page: «Корзина доброты» и «Выручаем вместе» — это регулярные благотворительные акции"
+collectingfoodaid,vyruchaem-vmeste,includes,source_page,Same page
+fund-product-help,korzina-dobroty,includes,source_page,Fund direction page product-help lists the card
+fund-product-help,foodsharing,includes,source_page,Fund direction page product-help lists the card
+fund-comfortable-and-safe-environment,communities,includes,source_page,Fund direction page lists the card
+fund-comfortable-and-safe-environment,safety,includes,source_page,Fund direction page lists the card
+fund-comfortable-and-safe-environment,inclusive-environment,includes,source_page,Fund direction page lists the card
+fund-health-and-proper-food,schoolofnutrition,includes,source_page,Fund direction page lists the card
+fund-health-and-proper-food,zozh-excursions,includes,source_page,Fund direction page lists the card
+fund-health-and-proper-food,innovative-treatment,includes,source_page,Fund direction page lists the card
+inclusive-environment,govoryashchiy-gorod,includes,source_page,"Fund card «Инклюзивная среда»: мы оборудуем магазины системой «Говорящий город»"
+communities,otlichnye-sosedi,includes,source_page,X5 Navigator communities page presents the contest as part of the program
+volunteering,volonterstvo-novyy-sport,includes,source_page,"X5 Navigator volunteering page: X5 развивает корпоративное волонтёрство по концепции «Волонтёрство — новый спорт»"
+bolshaya-polka,fermerskie-ostrovki,includes,source_page,X5 Navigator homepage card «Большая полка»
+bolshaya-polka,akademiya-fermerov,includes,source_page,X5 Navigator homepage card «Большая полка»
+bolshaya-polka,agroagregator,includes,source_page,X5 Navigator homepage card «Большая полка»
+bolshaya-polka,agrokontrakt,includes,source_page,X5 Navigator homepage card «Большая полка»
+bolshaya-polka,okolo,includes,source_page,X5 Navigator homepage card «Большая полка»
+esg-lost-people,safety,includes,judgement,"Proposed: the press center tags «Островки безопасности» releases with this program; review"
+esg-neighbor,communities,includes,judgement,"Proposed: the press center tags «Центры местного сообщества» releases with this program; review"
+esg-food-aid,foodsharing,includes,judgement,"Proposed: the press center tags foodsharing releases with this program; review"
+esg-food-aid,collectingfoodaid,includes,judgement,"Proposed: the press center tags «Корзина доброты» releases with this program; review"

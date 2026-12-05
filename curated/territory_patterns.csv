@@ -1,0 +1,45 @@
+pattern,oktmo,variant,note
+Татарстан*,92000000,,Short name of Республика Татарстан
+Башкортостан*,80000000,,Short name of Республика Башкортостан
+Башкири*,80000000,,Common name of Республика Башкортостан
+Удмурти*,94000000,,Common name of Удмуртская Республика
+Чуваши*,97000000,,Common name of Чувашская Республика
+Чечн*,96000000,,Common name of Чеченская Республика
+Якути*,98000000,,Common name of Республика Саха (Якутия); «Саха» alone is never matched (see mention_stoplist.txt)
+Буряти*,81000000,,Short name of Республика Бурятия
+Карели*,86000000,,Short name of Республика Карелия
+Мордови*,89000000,,Short name of Республика Мордовия
+Адыгея,79000000,,Short name of Республика Адыгея (explicit forms: «Адыге*» would match the town Адыгейск)
+Адыгеи,79000000,,Short name of Республика Адыгея (explicit forms: «Адыге*» would match the town Адыгейск)
+Адыгею,79000000,,Short name of Республика Адыгея (explicit forms: «Адыге*» would match the town Адыгейск)
+Адыгеей,79000000,,Short name of Республика Адыгея (explicit forms: «Адыге*» would match the town Адыгейск)
+Калмыки*,85000000,,Short name of Республика Калмыкия
+Хакаси*,95000000,,Short name of Республика Хакасия
+Ингушети*,26000000,,Short name of Республика Ингушетия
+Дагестан*,82000000,,Short name of Республика Дагестан
+Марий Эл,88000000,,Short name of Республика Марий Эл
+Крым,35000000,,Short name of Республика Крым (explicit forms: «Крым*» would match the town Крымск)
+Крыма,35000000,,Short name of Республика Крым (explicit forms: «Крым*» would match the town Крымск)
+Крыму,35000000,,Short name of Республика Крым (explicit forms: «Крым*» would match the town Крымск)
+Крымом,35000000,,Short name of Республика Крым (explicit forms: «Крым*» would match the town Крымск)
+Крыме,35000000,,Short name of Республика Крым (explicit forms: «Крым*» would match the town Крымск)
+Тыв*,93000000,,Short name of Республика Тыва
+Кабардино-Балкари*,83000000,,Common name of Кабардино-Балкарская Республика
+Карачаево-Черкеси*,91000000,,Common name of Карачаево-Черкесская Республика
+Северн* Осети*,90000000,,Short name of Республика Северная Осетия — Алания
+Югр*,71800000,,Short name of Ханты-Мансийский автономный округ — Югра
+ХМАО,71800000,,Abbreviation of Ханты-Мансийский автономный округ — Югра
+ЯНАО,71900000,,Abbreviation of Ямало-Ненецкий автономный округ
+Ямал*,71900000,,Common name of Ямало-Ненецкий автономный округ
+Кузбасс,32000000,,Second official name of Кемеровская область (explicit forms: «Кузбасс*» would match «Кузбасская»)
+Кузбасса,32000000,,Second official name of Кемеровская область (explicit forms: «Кузбасс*» would match «Кузбасская»)
+Кузбассе,32000000,,Second official name of Кемеровская область (explicit forms: «Кузбасс*» would match «Кузбасская»)
+Кузбассу,32000000,,Second official name of Кемеровская область (explicit forms: «Кузбасс*» would match «Кузбасская»)
+Кузбассом,32000000,,Second official name of Кемеровская область (explicit forms: «Кузбасс*» would match «Кузбасская»)
+Приморь*,05000000,,Common name of Приморский край
+Подмосковь*,46000000,,Common name of Московская область
+Камчатк*,30000000,,Common name of Камчатский край
+Чукотк*,77000000,,Common name of Чукотский автономный округ
+Петербург*,40000000,,Short name of Санкт-Петербург
+ДНР,21000000,,Abbreviation of Донецкая Народная Республика
+ЛНР,43000000,,Abbreviation of Луганская Народная Республика

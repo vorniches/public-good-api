@@ -1,0 +1,63 @@
+program_id,name,kind,owner_inn,source_refs,aliases,note
+foodsharing,Фудшеринг,program,,x5_project:foodsharing;fund_project:product-help|Фудшеринг,Фудшеринг*,X5 Navigator project page and the fund's product-help card name the same program; the fund card says X5 launched it in 2022
+collectingfoodaid,Сборы продуктовой помощи в магазинах,program,,x5_project:collectingfoodaid,Сбор* продуктовой помощи в магазинах,X5 Navigator only; the page groups «Корзина доброты» and «Выручаем вместе» (program_relations.csv)
+korzina-dobroty,Корзина доброты,campaign,9722063172,fund_project:product-help|«Корзина доброты»,Корзин* доброты,Fund card under product-help; run with Банк еды «Русь»; the X5 press center uses the name since 2015
+vyruchaem-vmeste,Выручаем вместе,campaign,9722063172,,Выручаем вместе,Fund campaign named in fund news and on the X5 collectingfoodaid page; case-sensitive first word avoids the verb phrase «выручаем вместе»
+techplatform,Технологическая платформа продовольственной помощи,program,,x5_project:techplatform,Технологическ* платформ* продовольственной помощи;Цифров* платформ* продуктовой помощи,X5 Navigator; the fund news calls it «цифровая платформа продуктовой помощи»
+farmers,Передача нереализованной продукции фермерам,program,,x5_project:farmers,,X5 Navigator only; no distinctive name for text matching
+certificates,Электронные социальные сертификаты,program,,x5_project:certificates,Электронн* социальн* сертификат*,X5 Navigator only
+discounts,Скидки пенсионерам,program,,x5_project:Discounts,Скидк* пенсионерам,X5 Navigator only
+communities,Центры местного сообщества,program,,x5_project:communities;fund_project:comfortable-and-safe-environment|Центры местного сообщества,Центр* местного сообщества,X5 Navigator page «Центры местного сообщества в «Пятёрочках»» and the fund card of the same name
+otlichnye-sosedi,Отличные соседи,contest,,,Отличн* сосед*,Grant contest of «Пятёрочка» with the funds «Добрый город Петербург» and «Хорошие истории»; supported by the fund. Named on the X5 communities page and in fund news
+safety,Островки безопасности,program,,x5_project:safety;fund_project:comfortable-and-safe-environment|Островок безопасности,Островк* безопасности;Островок безопасности,X5 Navigator page and the fund card («Островок безопасности»); joint project with «ЛизаАлерт»
+adventure,Острова приключений,program,,x5_project:Adventure,Остров* приключений,X5 Navigator only; lessons on safe behavior for children
+schoolofnutrition,Школа питания,program,,x5_project:schoolofnutrition;fund_project:health-and-proper-food|«Школа питания»,Школ* питания,X5 Navigator page «Школа питания «Пятёрочки»» and the fund card
+zdorovaya-olimpiada,Здоровая Олимпиада,campaign,,,Здоров* Олимпиад*;Здоров* олимпиад*,Named next to «Школа питания» on X5 region pages and in press releases; kept single (no source states the hierarchy)
+inclusive-environment,Инклюзивная среда,program,9722063172,fund_project:comfortable-and-safe-environment|Инклюзивная среда,,Fund card; «Говорящий город» is one of its parts (program_relations.csv)
+govoryashchiy-gorod,Говорящий город,program,,,Говорящ* город*,System for people with impaired vision; named in the fund's «Инклюзивная среда» card and in press releases
+zozh-excursions,ЗОЖ-экскурсии,program,9722063172,fund_project:health-and-proper-food|ЗОЖ-экскурсии,ЗОЖ-экскурси*,Fund card
+innovative-treatment,Развитие инновационных методов лечения,program,9722063172,fund_project:health-and-proper-food|Развитие инновационных методов лечения,,Fund card («Поддержка фонда «Линия жизни»»); «Линия жизни» is an organization and is not an alias
+buylocal,Покупай местное,program,,x5_project:buylocal,Покупай местное,X5 Navigator page «Проект «покупай местное»»
+fish,Дальневосточная рыба,program,,x5_project:fish,Дальневосточн* рыб*,X5 Navigator only
+franchising,Пятёрочка франчайзинг,program,,x5_project:franchising,Пятёрочк* Франчайзинг*;Пятёрочк* франчайзинг*,X5 Navigator only
+kidsclub,Детский клуб,program,,x5_project:kidsclub,Детск* клуб*,X5 Navigator only; the name is generic: review its mentions
+volunteering,Корпоративное волонтёрство,program,,x5_project:volunteering;x5_press_tag:corporate-volunteering,Корпоративн* волонтёрств*,X5 Navigator page and the press center program tag of the same name
+volonterstvo-novyy-sport,Волонтёрство — новый спорт,campaign,9722063172,,Волонтёрство — новый спорт,Concept of X5 corporate volunteering run by the fund; named on the X5 volunteering page and in fund news
+helpingout,Благотворительный фонд Х5 «Выручаем»,fund,9722063172,x5_project:Helpingout,,X5 Navigator page about the fund itself; texts that name the fund become organization mentions (INN 9722063172) instead of program mentions
+yasnye-retsepty,Ясные рецепты,program,9722063172,,Ясн* рецепт*,Fund project with Food.ru; won application 26-1-010620 of the Presidential Grants Fund
+prazdnik-na-stol,Праздник на стол,campaign,9722063172,,Праздник на стол,Fund campaign
+vyruchaem-kazhdyy-den,Выручаем каждый день,campaign,9722063172,,Выручаем каждый день,Fund campaign
+dobroe-sentyabrya,Доброе сентября,campaign,9722063172,,Доброе сентября,Fund campaign for families with school children
+gotovim-budushchee,Готовим будущее,program,9722063172,,Готовим будущее,Fund project
+serebryanyy-start,Серебряный старт,program,9722063172,,Серебрян* старт*,Fund project listed in the Ministry of Justice report 2025; one fund news item
+sila-istorii,Сила истории,program,9722063172,,Сила истории,Fund practicum for NGOs
+vyruchay-kofe,Выручай-кофе,campaign,9722063172,,Выручай-кофе,Fund campaign with «Select Перекрёсток»
+konfetka-dobroty,Конфетка доброты,campaign,,,Конфетк* доброты,Campaign of «Пятёрочка» for children's treatment; mostly in the press center
+bolshaya-polka,Большая полка,program,,,Больш* полк*,"X5 Navigator homepage groups 5 items under «Большая полка» with a link to bolshayapolka.ru; the group has no page of its own"
+fermerskie-ostrovki,Фермерские островки,program,,x5_shelf_item:Фермерские островки,Фермерск* островк*,«Большая полка» item
+akademiya-fermerov,Академия фермеров,program,,x5_shelf_item:Академия фермеров,Академи* фермеров,«Большая полка» item
+agroagregator,Агроагрегатор,program,,x5_shelf_item:Агроагрегатор,Агроагрегатор*,«Большая полка» item
+agrokontrakt,Агроконтракт,program,,x5_shelf_item:Агроконтракт,Агроконтракт*,«Большая полка» item
+okolo,ОКОЛО,program,,x5_shelf_item:ОКОЛО,ОКОЛО,«Большая полка» item; upper case only
+fund-product-help,Продуктовая помощь (фонд «Выручаем»),fund_direction,9722063172,fund_direction:product-help,,Fund direction page; the phrase «продуктовая помощь» is generic and is not an alias
+fund-comfortable-and-safe-environment,Комфортная и безопасная среда,fund_direction,9722063172,fund_direction:comfortable-and-safe-environment,,Fund direction page
+fund-health-and-proper-food,Здоровье и правильное питание,fund_direction,9722063172,fund_direction:health-and-proper-food,,Fund direction page
+esg-food-aid,Продовольственная помощь (программа X5),x5_esg_program,,x5_press_tag:food-aid,,X5 press center program tag; mentions come from the tag only
+esg-waste-reduction,"Сокращение объёмов отходов, отправляемых на полигон",x5_esg_program,,x5_press_tag:waste-reduction,,X5 press center program tag
+esg-childcare,Забота о детях,x5_esg_program,,x5_press_tag:childcare,,X5 press center program tag
+esg-healthy-lifestyle-products,ЗОЖ-продукция,x5_esg_program,,x5_press_tag:healthy-lifestyle-products,,X5 press center program tag
+esg-conscious-consumption,Содействие осознанному потреблению,x5_esg_program,,x5_press_tag:conscious-consumption,,X5 press center program tag (published with a zero-width space)
+esg-neighbor,Развитие добрососедства,x5_esg_program,,x5_press_tag:neighbor,,X5 press center program tag
+esg-people-with-disabilities,Поддержка людей с ограниченными возможностями здоровья,x5_esg_program,,x5_press_tag:people-with-disabilities,,X5 press center program tag
+esg-corporate-culture,Корпоративная культура и ценности,x5_esg_program,,x5_press_tag:corporate-culture,,X5 press center program tag
+esg-lost-people,Помощь потерявшимся людям,x5_esg_program,,x5_press_tag:lost-people,,X5 press center program tag
+esg-energy-resources,Сокращение объёмов энергоресурсов,x5_esg_program,,x5_press_tag:energy-resources,,X5 press center program tag
+esg-suppliers,Рекомендации для поставщиков,x5_esg_program,,x5_press_tag:suppliers,,X5 press center program tag (published with zero-width spaces)
+esg-healthy-lifestyle,Содействие здоровому образу жизни,x5_esg_program,,x5_press_tag:healthy-lifestyle,,X5 press center program tag
+esg-covid19,Помощь во время пандемии,x5_esg_program,,x5_press_tag:covid19,,X5 press center program tag
+esg-training,Обучение и рост,x5_esg_program,,x5_press_tag:training,,X5 press center program tag
+esg-quality-of-goods,Качество товаров,x5_esg_program,,x5_press_tag:quality-of-goods,,X5 press center program tag
+esg-food-waste-reduction,Сокращение объёмов пищевых отходов,x5_esg_program,,x5_press_tag:food-waste-reduction,,X5 press center program tag
+esg-motivation,Мотивация и справедливое вознаграждение,x5_esg_program,,x5_press_tag:motivation,,X5 press center program tag
+esg-supply-chain,Ответственная цепочка поставок,x5_esg_program,,x5_press_tag:supply-chain,,X5 press center program tag
+esg-employee-engagement,Вовлечённость и обратная связь,x5_esg_program,,x5_press_tag:employee-engagement,,X5 press center program tag

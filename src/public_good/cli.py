@@ -157,6 +157,126 @@ def check(data_dir: DataDir = Path("data")) -> None:
         raise typer.Exit(1)
 
 
+def _newest_build(root: Path) -> Path:
+    dirs = [d for d in root.iterdir() if d.is_dir() and (d / "manifest.json").exists()
+            and d.name != "previous"] if root.exists() else []  # fmt: skip
+    if not dirs:
+        raise typer.BadParameter(f"no build in {root}; run `public-good build`")
+    return max(dirs, key=lambda d: (d / "manifest.json").stat().st_mtime)
+
+
+@app.command()
+def build(
+    data_dir: DataDir = Path("data"),
+    version: Annotated[str | None, typer.Option(help="Dataset version (default: today).")] = None,
+    offline: Annotated[bool, typer.Option(help="Do not ask GitHub for earlier releases.")] = False,
+    repo: Annotated[str, typer.Option(help="GitHub repository of the releases.")] = "",
+) -> None:
+    """Build a candidate release from staging and the curated files (data/build/<version>)."""
+    from datetime import UTC, datetime
+
+    from . import release as rel
+    from .build import build as run_build
+    from .build import dataset_version
+
+    repo = repo or rel.DEFAULT_REPO
+    root = data_dir / "build"
+    previous_db = None
+    taken: set[str] = set()
+    if not offline:
+        taken = rel.released_versions(repo)
+        previous_manifest, previous_db = rel.fetch_previous(repo, root / "previous")
+        if previous_manifest:
+            typer.echo(f"previous release: {previous_manifest['dataset_version']}")
+    version = version or dataset_version(datetime.now(UTC).date(), taken)
+    result = run_build(data_dir, root / version, version, previous_db, log=typer.echo)
+    m = result.manifest
+    typer.echo(f"\nbuild {version} in {result.out_dir}")
+    typer.echo(f"content hash: {m['content_sha256']}")
+    for table, n in m["row_counts"].items():
+        typer.echo(f"  {table:20} {n:>9,}")
+    for name in ("public-good.sqlite.gz", "parquet.zip"):
+        typer.echo(f"  {name:20} {m['files'][name]['bytes']:>12,} bytes")
+    stale = [sid for sid, st in m["sources"].items() if st["stale"]]
+    typer.echo(f"stale sources: {stale or 'none'}")
+    typer.echo(f"unresolved town names: {len(result.derived.unresolved_towns)}")
+    for note in result.derived.notes:
+        typer.echo(f"note: {note}")
+
+
+@app.command()
+def validate(
+    data_dir: DataDir = Path("data"),
+    build_dir: Annotated[Path | None, typer.Option(help="Build to check.")] = None,
+    offline: Annotated[
+        bool, typer.Option(help="Compare volumes with the baseline file, not the last release.")
+    ] = False,
+    repo: Annotated[str, typer.Option(help="GitHub repository of the releases.")] = "",
+) -> None:
+    """Check a build before publication (master plan, section 7)."""
+    from . import release as rel
+    from .validate import validate as run_validate
+
+    build_dir = build_dir or _newest_build(data_dir / "build")
+    previous = None
+    if not offline:
+        previous, _ = rel.fetch_previous(repo or rel.DEFAULT_REPO, data_dir / "build" / "previous")
+    result = run_validate(build_dir, data_dir, previous)
+    for check in result.checks:
+        typer.echo(f"{'ok  ' if check.ok else 'FAIL'} {check.name}: {check.detail}")
+    typer.echo(f"\n{build_dir.name}: {'passed' if result.passed else 'FAILED'}")
+    if not result.passed:
+        raise typer.Exit(1)
+
+
+@app.command()
+def release(
+    data_dir: DataDir = Path("data"),
+    build_dir: Annotated[Path | None, typer.Option(help="Build to publish.")] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="Confirm publication.")] = False,
+    repo: Annotated[str, typer.Option(help="GitHub repository of the releases.")] = "",
+) -> None:
+    """Publish a validated build as a GitHub Release (tag data-<version>)."""
+    from . import release as rel
+
+    build_dir = build_dir or _newest_build(data_dir / "build")
+    repo = repo or rel.DEFAULT_REPO
+    manifest = rel.check_build(build_dir)
+    if not yes:
+        typer.echo(f"would publish {build_dir.name} to {repo}; add --yes to confirm")
+        raise typer.Exit(1)
+    tag = rel.publish(build_dir, data_dir, repo, log=typer.echo)
+    url = rel.verify_latest(repo, manifest)
+    typer.echo(f"published {tag}; {url} matches manifest.json")
+
+
+class SampleKind(StrEnum):
+    mentions = "mentions"
+    figures = "figures"
+
+
+@app.command()
+def sample(
+    kind: Annotated[SampleKind, typer.Argument(help="What to sample.")],
+    data_dir: DataDir = Path("data"),
+    build_dir: Annotated[Path | None, typer.Option(help="Build to sample.")] = None,
+    size: Annotated[int | None, typer.Option(help="Sample size.")] = None,
+    seed: Annotated[int, typer.Option(help="Random seed.")] = 20261205,
+) -> None:
+    """Draw a review sample into curated/review/ (session 3, tasks 3 and 4)."""
+    from datetime import UTC, datetime
+
+    from .review import sample_figures, sample_mentions
+
+    build_dir = build_dir or _newest_build(data_dir / "build")
+    day = datetime.now(UTC).strftime("%Y-%m-%d")
+    if kind is SampleKind.mentions:
+        path = sample_mentions(build_dir, size or 100, seed, day)
+    else:
+        path = sample_figures(build_dir, size or 50, seed, day)
+    typer.echo(f"wrote {path}")
+
+
 @app.command()
 def status(data_dir: DataDir = Path("data")) -> None:
     """Show fetch runs and snapshot counts per source."""

@@ -1,0 +1,58 @@
+# Mention stop-list: surface forms that are never accepted as a mention.
+# One entry per line: "<entity type>: <text>". Matching ignores case and treats «ё» as «е».
+# A territory entry removes a town or region match whose matched text (in any case form
+# produced by the patterns) starts with the listed name; an organization entry removes a
+# quoted name.
+#
+# Territories: names that collide with common words, people or brands.
+territory: Саха
+#
+# Towns whose names are also people, streets or common words. Removing a town here loses
+# its real mentions too; the precision check decides.
+town: Владимир
+town: Остров
+town: Ясный
+town: Лесной
+town: Белый
+town: Ломоносов
+town: Королёв
+town: Жуков
+town: Жуковский
+town: Пушкин
+town: Гагарин
+town: Дзержинский
+town: Маркс
+town: Данилов
+town: Белинский
+town: Чехов
+town: Пугачёв
+town: Циолковский
+town: Фурманов
+town: Демидов
+town: Губкин
+town: Нестеров
+town: Михайлов
+town: Гусев
+town: Короча
+town: Тара
+town: Зима
+town: Бор
+town: Свободный
+town: Мирный
+town: Никольский
+town: Октябрьский
+town: Советский
+town: Донской
+town: Артём
+town: Чайковский
+town: Ростов
+#
+# Organizations: brands and names that the texts use for something else.
+organization: Пятёрочка
+organization: Перекрёсток
+organization: Чижик
+organization: X5 Клуб
+organization: Х5 Клуб
+# «Фонд продовольствия «Русь»» (the old name of Банк еды «Русь») would match 9 unrelated
+# organizations named «Русь»; «Банк еды «Русь»» still matches its 3 INNs.
+organization: Русь

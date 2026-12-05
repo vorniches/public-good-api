@@ -1,0 +1,13 @@
+source_id,record_kind,records,note
+x5_navigator,x5_project,16,Session 2 baseline (docs/progress.md); used until the first release exists
+x5_navigator,x5_chip,1230,Session 2 baseline
+x5_navigator,x5_shelf_item,5,Session 2 baseline
+x5_press,press_item,944,Session 2 baseline
+fund,fund_news,290,Session 2 baseline
+fund,fund_direction,3,Session 2 baseline
+fund,fund_project,8,Session 2 baseline
+tochno_pres_grants,grant_application,36651,Session 2 baseline
+tochno_regions_collection,rc_object,96,Session 2 baseline
+tochno_regions_collection,rc_observation,37152,Session 2 baseline
+tochno_mun_demography,mun_year,33896,Session 2 baseline
+tochno_settlements,settlement_row,21507,Session 2 baseline

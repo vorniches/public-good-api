@@ -167,7 +167,93 @@ Review by the owner (2026-12-05):
 - `curated/indicators.csv`: the 20 indicators accepted as is.
 
 ## Session 3: links and release
-Status: not started
+Status: built and validated locally; waiting for the owner's review of the curated files and samples and for confirmation of the first release (not published, not committed)
+
+What is done:
+- Program crosswalk (`programs.py`): `curated/program_crosswalk.csv`, 62 canonical programs (29 programs, 9 campaigns, 1 contest, the fund itself, 3 fund directions, 19 X5 ESG programs from the press center tags). Each row lists its source records as `<kind>:<natural key>` (16 X5 projects, 5 «Большая полка» items, 3 fund directions, 8 fund cards, 20 press center tags) and its text aliases. Every source program must be in the file: a new X5 project, fund card or press tag fails the build. A crosswalk row whose source record disappeared is kept, with a build note. The press tag «Общая новость» is not a program.
+- `curated/program_relations.csv`: 22 `includes` relations; 18 stated by a source page (X5 collectingfoodaid page, fund direction pages, «Большая полка» card, X5 volunteering and communities pages), 4 marked `judgement` (press center ESG programs over Navigator projects, based on how the press center tags those releases).
+- Mentions (`mentions.py`, `patterns.py`): documents (944 press releases, 290 fund news, 16 X5 project pages) to programs, territories and organizations; method, confidence and snippet stored; never presence claims.
+  - Programs: curated aliases in a `*` notation (a stem plus up to three letters, first letter of either case), the press center's own tag (`identifier`), an X5 project page to its own program (`identifier`).
+  - Territories: region names and spellings from the spine inflected by rules (adjective endings by gender, noun endings by final letter), plus `curated/territory_patterns.csv` (short forms such as Удмуртия, Югра, ХМАО, Подмосковье, Петербург; explicit forms where a stem would hit a town: Крым/Крымск, Адыгея/Адыгейск, Кузбасс/Кузбасская). Towns: 1,118 settlements named «г. …», case-sensitive, accepted when the name is unique in Russia or when its region is named in the same document; ambiguous names stay unresolved (10 hits, for example Киров). A town hit inside a region name or followed by «край», «район», «округ», «область» is skipped. `curated/mention_stoplist.txt`: 37 towns that are also people, streets or common words (Владимир, Остров, Ясный, Пушкин, ...), 5 brand names (Пятёрочка, Перекрёсток, Чижик, X5 Клуб) and the bare name «Русь».
+  - Organizations: the fund by its name «Выручаем» in quotes (`identifier`, INN 9722063172). Other names only in quotes after an organization word (фонд, БФ, АНО, НКО, организация, ассоциация, движение, союз, отряд, банк еды), matched against the quoted part of the registered names in `pres_grants`; up to 10 INNs per name. Names never merge INNs.
+- Links (`link` table): 5 announcement/results pairs of fund news (`results_of`, basis `slug`: `X` and `X-itogi` or `itogi-X`), and `26-1-010620` → «Ясные рецепты» (`grant_for`, basis `inn_and_title`).
+- Reported figures (`figures.py`): amounts with tonnes, kilograms, people, stores or regions from the press release text (title and `contentRu`), as `observation` rows of 5 `reported_*` indicators with the document as subject, `figure-NNN` as breakdown, the publication date as period, method `regex` and the sentence. Numbers after «на» (a difference) or «по» (a size per unit) are skipped.
+- Municipal demography: 8 indicators from `mun_demography` (population, average population, births, deaths, migration and the three rates) are now published as observations of municipalities; session 2 staged them but had no view for them.
+- Build (`build.py`, `reports.py`): `uv run public-good build` writes `data/build/<version>/` with `public-good.sqlite` (all section 4 tables, FTS5 `document_fts`, `program_fts`, `organization_fts`), `public-good.sqlite.gz`, `parquet/<table>.parquet` and `parquet.zip` (DuckDB, zstd), `manifest.json`, `CHANGES.md` and `ATTRIBUTION.md` (Russian). Rows are written in key order, gzip and zip carry fixed times: two builds from the same staging are byte-identical.
+- Validation (`validate.py`): `uv run public-good validate` writes `validation.json`. Checks: SQLite integrity, foreign keys, references in mention, link and observation subjects, one organization per INN, no empty core table; resolution (presence claims, grants and statistics rows equal their staged rows, every alias resolves); volume guard (no source/kind below 80% of the previous release, or of `curated/volume_baseline.csv`, the session 2 table, before the first release); golden facts `curated/golden_release.yaml` (9 facts); content hash equal to the manifest; `CHANGES.md` present.
+- Release (`release.py`): `uv run public-good release --yes` refuses a build that is not validated, failed, or changed since validation; writes `state.tar.gz`; creates the GitHub Release `data-<version>` with the fixed asset names and `--latest`; then downloads `/releases/latest/download/public-good.sqlite.gz` and compares its SHA-256 with the manifest. GitHub is reached through `gh api` (the local `gh` 2.34 has no `--json` on `release list`).
+- Source state in the manifest: per source the last fetch, the last successful fetch and `stale`. A run fails for a source when a URL that has worked before fails in it; URLs that never worked (the fund's `/directions` index) do not count.
+- CLI: `build`, `validate`, `release`, `sample {mentions|figures}`.
+
+Build `2026.12.05` (local, not published):
+
+| Table | Rows |
+|---|---|
+| source_record | 131,798 |
+| territory | 6,914 |
+| territory_alias | 426 |
+| organization | 15,982 |
+| organization_name | 18,855 |
+| program | 62 |
+| program_alias | 52 |
+| program_relation | 22 |
+| document | 1,250 |
+| grant_application | 36,651 |
+| indicator | 33 (20 statistics, 8 municipal, 5 reported) |
+| observation | 285,161 (37,152 statistics, 246,439 municipal, 1,570 reported figures) |
+| presence_claim | 1,198 |
+| mention | 5,733 |
+| link | 6 |
+| snapshot / fetch_run | 409 / 1 (the snapshots the records point to) |
+
+- Content hash `f0d8861e5de6cb02e934b59f40b493420980a330cfcb7575cae62783b04cf374`. Files: `public-good.sqlite` 161 MB (largest: source_record 31 MB, grant_application 28 MB, observation 24 MB, their key indexes 24 and 20 MB), `public-good.sqlite.gz` 35.1 MB, `parquet.zip` 14.4 MB. `state.tar.gz` would be 45.8 MB (staging, state.db and 416 newest blobs; the 952 MB `pres_grants` archive left out).
+- Mentions by method: programs: dictionary 866 (`unique_name`), press tag 769 and own page 16 (`identifier`); territories: regions 1,444, towns 1,655 (`unique_name`), in 739 documents; organizations: the fund 309 (`identifier`), quoted names 142 `unique_name` and 532 `candidate` (465 of them are «Банк еды «Русь»»: 155 documents × the 3 INNs of that name in Moscow, St Petersburg and Chelyabinsk).
+- Reported figures: tonnes 671, people 330, stores 244, regions 180, kilograms 145 (1,570).
+- Stale sources: none.
+
+Acceptance:
+1. Phase 3 link cases, as golden facts on the built database (all hold):
+   - 1: `26-1-010620` belongs to INN 9722063172 (`grant_application.organization_id`); the fund news on the win mentions the fund as `identifier`; the application is linked to «Ясные рецепты».
+   - 4: X5 «Республика Тыва» → `r-93000000` (OKTMO 93000000) → poverty share 2024 = 20.0.
+   - 5: «Прекрасное далёко» (6 mentions, fund news only) → INN 2315208800 only as `candidate`.
+   - 6: «Добрый город Петербург» (INN 7802237399) and «Хорошие истории» (INN 6315015957) only as `unique_name`.
+   - 7: `vyruchaem-vmeste-28-30-maya-itogi` `results_of` `vyruchaem-vmeste-28-30-maya`.
+   - Mention sample: 99 of 100 correct (`curated/review/mentions_sample_2026-12-05.csv`, labeled by the agent). The one error, «на Сурском водохранилище» read as the town Сурск, led to a rule change after the sample: towns ending in «-ск» no longer match the «-ском» form (7 mentions fewer). The sample was drawn from the build before that change (content hash `ef85d4027fce…`). After both samples, the bare name «Русь» went to the stop-list: it matched 9 unrelated organizations as `candidate` (1,122 rows); candidates are not part of the precision sample.
+   - No organization merged across INNs: `organization.inn` is unique, and a name with several INNs gives one `candidate` row per INN.
+2. Phase 4:
+   - Simulated source failure (`tests/test_build.py`): an X5 page returning 403 and a fund news page returning 404 in a later run; the parse keeps the last good records, the build has the same record counts and content hash, the manifest marks `x5_navigator` and `fund` stale with the earlier `last_success_at`. A URL that never worked does not make a source stale.
+   - Simulated large drop: validation against a previous release with more records fails `volume_guard`, and `release` refuses the build.
+   - Building twice from the same staging gives the same content hash (and byte-identical files), on the fixtures in tests and on the real data.
+   - Download of `/releases/latest/download/public-good.sqlite.gz` and its checksum: not done yet; it runs as part of `release` once the owner confirms.
+3. `uv run pytest`: 103 passed. `uv run ruff check`: clean.
+
+Figures review (task 3):
+- Round 1 (`curated/review/figures_sample_2026-12-05_round1.csv`, 50 figures): 46 correct. Systematic errors: differences («почти на 100 тонн превышает», «на 27 тысяч тонн больше») and sizes per unit («команды по 2 человека») taken as amounts. Rule fixed.
+- Round 2 (`curated/review/figures_sample_2026-12-05.csv`, 50 figures, new seed, build `6845bb50…`): 50 correct. Every number, unit and multiplier is read as written; 4 of them are amounts that are not program results (a quote about washing powder, Lake Baikal visitors, an employer size category), which is what "reported" means here: the figure is what the release says, with its sentence.
+
+Deviations from the session document:
+- Organization confidence for a single INN: `unique_name` needs the quoted name to appear in texts of both X5 (press center or Navigator) and the fund; a name seen in one of them only is `candidate` (weak evidence, master plan section 4). This is the rule that separates case 5 from case 6, since both names map to exactly one INN in all of `pres_grants`, winners and not. Needs the owner's decision.
+- Figures come from the press release title and `contentRu`, not from fund news (the session document limits task 3 to press releases).
+- Press center program tags became canonical programs of kind `x5_esg_program`: the JSON field is the X5 ESG program, and mentions by tag are `identifier` (the source's own field). Only «Корпоративное волонтёрство» merges with a Navigator project of the same name.
+- The content hash leaves out our own observation times (the `snapshot` and `fetch_run` tables, `source_record.last_seen_at`, `last_snapshot_id`, `missing_count`), so a fetch that finds nothing new keeps the hash (phase 7). The manifest lists the exclusions.
+- Dataset version suffix for a second build on one day: `YYYY.MM.DD-2`.
+- `CHANGES.md` compares current records by (source, kind, natural key) with the previous release's `source_record` table, downloaded with the previous database.
+- `state.tar.gz` keeps every newest blob up to 50 MB, so the small tochno.st files (regions_collection 9 MB, mun_demography and settlements 1 MB each) are included; only the `pres_grants` archive is left out.
+
+Schema amendments (schema 1.2.0):
+- `observation`: `method`, `snippet`; subject type `document` for reported figures.
+- `program_alias`: `source_ref`, `url`, `source_record_id`; `source_id` is required.
+- `program_relation`: `basis` (`source_page` or `judgement`).
+- `indicator`: `source_indicator_code`.
+- `territory_alias.basis` and `organization.ogrn_variants` are now published (they were staging-only).
+- Program kinds are the crosswalk kinds (`program`, `campaign`, `contest`, `fund`, `fund_direction`, `x5_esg_program`).
+
+Open items:
+- For the owner: review `curated/program_crosswalk.csv`, `curated/program_relations.csv` (the 4 `judgement` rows in particular), the labels in `curated/review/mentions_sample_2026-12-05.csv`, `curated/review/figures_sample_2026-12-05_round1.csv` and `curated/review/figures_sample_2026-12-05.csv`, the corroboration rule above, and the first release before `uv run public-good release --yes`.
+- After publication: record the tag, the URL and the checksum check here.
+- Session 4: a fresh machine restores `state.tar.gz` without the `pres_grants` archive, and `parse tochno` reads all four tochno.st files. The scheduled run must skip parsing a source whose input snapshots are unchanged (`parse_input`), or fetch the archive again when its ETag changed.
+- `candidate` organization rows are mostly «Банк еды «Русь»» (3 INNs); the API should show candidates only on request, as the master plan says.
+- 10 unresolved town hits (Киров ×7, Зеленогорск, Гурьевск, Благовещенск) stay unresolved by design.
 
 ## Session 4: interfaces and schedule
 Status: not started

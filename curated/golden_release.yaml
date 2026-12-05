@@ -1,0 +1,85 @@
+# Golden facts for a release: known facts that the built SQLite database must reproduce
+# (master plan, section 7, and the link cases 1, 4, 5, 6, 7 of source-research.md,
+# section 4). Each fact is a query over the published tables and the exact rows it must
+# return. Checked by `uv run public-good validate`.
+
+facts:
+  - id: fund_grant_by_identifier
+    statement: "Case 1: the fund's winning application 26-1-010620 is linked to it by INN 9722063172"
+    sql: |
+      SELECT g.req_num, o.inn, g.winner, g.money_req_grant, g.project_title
+      FROM grant_application g JOIN organization o ON o.id = g.organization_id
+      WHERE o.inn = '9722063172'
+    expect:
+      - ["26-1-010620", "9722063172", 1, 990000.0, "Ясные рецепты"]
+
+  - id: fund_grant_news_mentions_fund
+    statement: "Case 1: the fund news on the grant names the fund, linked by identifier"
+    sql: |
+      SELECT confidence FROM mention
+      WHERE document_id = 'fund-news-jasnye-recepty-pobedili-v-konkurse-fonda-prezidentskih-grantov'
+        AND entity_type = 'organization' AND entity_id = 'inn-9722063172'
+    expect:
+      - [identifier]
+
+  - id: fund_grant_for_program
+    statement: "Case 1: application 26-1-010620 is linked to the program «Ясные рецепты»"
+    sql: |
+      SELECT entity_b_id, basis FROM link
+      WHERE entity_a_type = 'grant_application' AND entity_a_id = '26-1-010620'
+    expect:
+      - [yasnye-retsepty, inn_and_title]
+
+  - id: tyva_poverty_via_x5_name
+    statement: "Case 4: X5 «Республика Тыва» resolves to OKTMO 93000000 with a 2024 poverty share of 20.0%"
+    sql: |
+      SELECT a.territory_id, t.oktmo, o.value FROM territory_alias a
+      JOIN territory t ON t.id = a.territory_id
+      JOIN observation o ON o.subject_type = 'territory' AND o.subject_id = t.id
+      WHERE a.source_id = 'x5_navigator' AND a.alias = 'Республика Тыва'
+        AND o.indicator_id = 'poverty_share' AND o.period_start = '2024-01-01'
+    expect:
+      - [r-93000000, "93000000", 20.0]
+
+  - id: prekrasnoe_dalyoko_candidate
+    statement: "Case 5: «Прекрасное далёко» from fund texts links to INN 2315208800 only as candidate"
+    sql: |
+      SELECT entity_id, group_concat(DISTINCT confidence) FROM mention
+      WHERE entity_type = 'organization' AND entity_id = 'inn-2315208800'
+      GROUP BY entity_id
+    expect:
+      - [inn-2315208800, candidate]
+
+  - id: contest_partners_unique_name
+    statement: "Case 6: «Добрый город Петербург» and «Хорошие истории» link to one INN each as unique_name"
+    sql: |
+      SELECT entity_id, group_concat(DISTINCT confidence) FROM mention
+      WHERE entity_type = 'organization' AND entity_id IN ('inn-7802237399', 'inn-6315015957')
+      GROUP BY entity_id ORDER BY entity_id
+    expect:
+      - [inn-6315015957, unique_name]
+      - [inn-7802237399, unique_name]
+
+  - id: announcement_results_pair
+    statement: "Case 7: vyruchaem-vmeste-28-30-maya-itogi is the results of vyruchaem-vmeste-28-30-maya"
+    sql: |
+      SELECT entity_b_id, link_type, basis FROM link
+      WHERE entity_a_id = 'fund-news-vyruchaem-vmeste-28-30-maya-itogi'
+    expect:
+      - [fund-news-vyruchaem-vmeste-28-30-maya, results_of, slug]
+
+  - id: foodsharing_present_regions
+    statement: X5 foodsharing is present in 7 regions, with Красноярский край as published
+    sql: |
+      SELECT count(*), sum(territory_id = 'r-04000000') FROM presence_claim
+      WHERE program_id = 'foodsharing' AND status = 'present'
+    expect:
+      - [7, 1]
+
+  - id: fund_news_results_kind
+    statement: the results item is classified as results and dated 2026-06-16
+    sql: |
+      SELECT published_at, doc_kind FROM document
+      WHERE id = 'fund-news-vyruchaem-vmeste-28-30-maya-itogi'
+    expect:
+      - ["2026-06-16", results]
