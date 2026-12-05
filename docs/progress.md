@@ -3,7 +3,7 @@
 Implementation sessions: docs/implementation/1-4. Each session updates its own section and commits.
 
 ## Session 1: skeleton and raw data
-Status: done (network check pending, see below)
+Status: done
 
 What is done:
 - Research files preserved in `data/research-2026-12-05/` (gitignored, 665 MB): `x5/`, `vy/`, `scripts/`, `habr/`, `tochno/ds/`, `tochno/*.md|txt|xml`, `tochno/raw/`. `tochno/raw/pres_grants.zip` (565,342,958 bytes, the 2026-09-01 CSV) is among them. `tochno/x/` was skipped as planned.
@@ -41,9 +41,19 @@ Acceptance:
      - `settlements`: `data_settlements_115_v20240326_csv.zip`.
 4. A repeated `fetch all` adds snapshot rows and no new blobs for unchanged content: run 4 added 418 rows and 0 new blobs. Runs 2 and 3 still produced new blobs for the fund site, which led to the content keys described below; those blobs remain in the store.
 5. Research files preserved (see above).
-6. Network check: pending. The workflow is ready in `.github/workflows/network-check.yml`; it needs the GitHub repository, which is created only with the owner's confirmation.
+6. Network check: done on 2026-12-05 from a GitHub-hosted runner ([run 47544309100](https://github.com/vorniches/public-good-api/actions/runs/47544309100)); every host answered 200.
 
-Network check (per host): pending. x5region.ru, esg.x5.ru, выручаем.рф, tochno.st, storage.yandexcloud.net: not yet run from a GitHub-hosted runner. From the local machine all five answered.
+Network check (per host), GitHub-hosted runner `ubuntu-latest`, 2026-12-05:
+
+| Host | Request | Status |
+|---|---|---|
+| x5region.ru | GET `/` | 200 |
+| esg.x5.ru | GET `/page-data/ru/news/page/1/page-data.json` | 200 |
+| выручаем.рф | GET `/sitemap.xml` | 200 |
+| tochno.st | GET `/datasets.md` | 200 |
+| storage.yandexcloud.net | HEAD on the `settlements` CSV zip | 200 |
+
+All sources can be fetched from GitHub Actions; no import has to move to the serving VM or a local machine. One request per host does not show how a host reacts to a full run (for example X5 rate limiting), so the first scheduled run in session 4 is the real test.
 
 Deviations from the session document:
 - Python 3.14 instead of 3.12 (the document asks for the newest supported version).
@@ -55,7 +65,7 @@ Deviations from the session document:
 - Region pages are not fetched (as planned); the research copy keeps them.
 
 Open items for the next session:
-- Network check: create the GitHub repository and push (owner's confirmation needed), run `network-check`, record the result here. Session 4 depends on it.
+- Repository: https://github.com/vorniches/public-good-api (public, branch `main`).
 - A `fetch all` run sends about 300 fund requests at 1 s spacing and 18 X5 requests at 5 s spacing. A run with an unchanged `pres_grants` sends only a HEAD for it.
 - Fixtures for session 2 parsers are in `tests/fixtures/`: X5 homepage, `foodsharing`, `safety`, `communities`; fund `/news`, one news page, sitemap; press center page 1 JSON; four tochno.st `.md` pages.
 - Local `data/state.db.bak-before-reuse-basis` is the state database before the `reused` column was replaced by `reuse_basis`; it can be deleted.
