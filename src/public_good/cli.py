@@ -9,18 +9,10 @@ from typing import Annotated
 
 import typer
 
-from .http import PoliteClient
 from .snapshots import SnapshotStore
-from .sources import SOURCES, FetchContext, fund, tochno, x5_navigator, x5_press
+from .update import FETCHERS
 
 app = typer.Typer(no_args_is_help=True, help="Public Good API data pipeline.")
-
-FETCHERS = {
-    "x5-navigator": x5_navigator.fetch,
-    "x5-press": x5_press.fetch,
-    "fund": fund.fetch,
-    "tochno": tochno.fetch,
-}
 
 
 DataDir = Annotated[Path, typer.Option(help="Local data directory.")]
@@ -34,56 +26,32 @@ class Target(StrEnum):
     all = "all"
 
 
-def _count_blobs(store: SnapshotStore) -> int:
-    return sum(1 for p in store.blob_dir.glob("*/*") if p.is_file())
-
-
 @app.command()
 def fetch(
     target: Annotated[Target, typer.Argument(help="Source to fetch, or 'all'.")],
     data_dir: DataDir = Path("data"),
 ) -> None:
     """Download source pages and files into immutable local snapshots."""
-    store = SnapshotStore(data_dir)
-    store.seed_sources(SOURCES)
-    run_id = store.start_run(target.value)
-    blobs_before = _count_blobs(store)
-    typer.echo(f"run {run_id}")
+    from .update import fetch_targets
 
     names = list(FETCHERS) if target is Target.all else [target.value]
-    results: dict[str, object] = {}
-    crashed: list[str] = []
-    with PoliteClient(log=lambda msg: typer.echo(f"  {msg}")) as client:
-        ctx = FetchContext(client=client, store=store, log=typer.echo)
-        for name in names:
-            try:
-                results[name] = FETCHERS[name](ctx)
-            except Exception as exc:  # one source failing must not stop the others
-                crashed.append(name)
-                results[name] = {"error": f"{type(exc).__name__}: {exc}"}
-                typer.echo(f"{name}: crashed: {exc!r}", err=True)
-
-    summary = store.run_summary()
-    failures = sum(row["failures"] for row in summary)
-    store.finish_run("failed" if crashed else ("partial" if failures else "ok"))
-    blobs_after = _count_blobs(store)
-
+    out = fetch_targets(data_dir, names, log=typer.echo)
+    typer.echo(f"run {out.run_id}")
     typer.echo("\nresults:")
-    typer.echo(json.dumps(results, ensure_ascii=False, indent=2))
+    typer.echo(json.dumps(out.results, ensure_ascii=False, indent=2))
     typer.echo("\nsnapshots in this run:")
     typer.echo(f"{'source':28} {'snapshots':>9} {'failures':>8} {'unchanged':>9}")
-    for row in summary:
+    for row in out.summary:
         typer.echo(
             f"{row['source_id']:28} {row['snapshots']:>9} {row['failures']:>8} "
             f"{row['unchanged']:>9}"
         )
-    typer.echo(f"new blobs: {blobs_after - blobs_before}")
-    if ctx.notes:
+    typer.echo(f"new blobs: {out.new_blobs}")
+    if out.notes:
         typer.echo("\nnotes:")
-        for note in ctx.notes:
+        for note in out.notes:
             typer.echo(f"- {note}")
-    store.close()
-    if crashed:
+    if out.crashed:
         raise typer.Exit(1)
 
 
@@ -278,6 +246,93 @@ def sample(
 
 
 @app.command()
+def update(
+    sources: Annotated[
+        str,
+        typer.Option(help="Comma-separated sources, 'auto' (due today) or 'all'."),
+    ] = "auto",
+    data_dir: DataDir = Path("data"),
+    publish: Annotated[
+        bool, typer.Option("--publish", help="Publish a changed build and save the state.")
+    ] = False,
+    repo: Annotated[str, typer.Option(help="GitHub repository of the releases.")] = "",
+) -> None:
+    """Scheduled run: fetch due sources, parse, build, validate, publish only on change."""
+    from datetime import UTC, datetime
+
+    from . import release as rel
+    from .update import due_sources, run_update
+
+    if sources == "auto":
+        names = due_sources(datetime.now(UTC).date())
+    elif sources == "all":
+        names = list(FETCHERS)
+    else:
+        names = [s.strip() for s in sources.split(",") if s.strip()]
+        unknown = [n for n in names if n not in FETCHERS]
+        if unknown:
+            raise typer.BadParameter(f"unknown sources {unknown}; known: {list(FETCHERS)}")
+    result = run_update(data_dir, names, repo or rel.DEFAULT_REPO, publish, log=typer.echo)
+    typer.echo("")
+    typer.echo(result.markdown())
+    if result.decision == "validation_failed":
+        raise typer.Exit(1)
+
+
+@app.command()
+def openapi(
+    out: Annotated[Path, typer.Option(help="Where to write the document.")] = Path("openapi.json"),
+) -> None:
+    """Write the OpenAPI 3.1 document of the REST API."""
+    from .api import write_openapi
+
+    write_openapi(out)
+    typer.echo(f"wrote {out}")
+
+
+@app.command()
+def serve(
+    db: Annotated[
+        Path | None, typer.Option(help="Serve this local file instead of the latest release.")
+    ] = None,
+    host: Annotated[str, typer.Option(envvar="PG_HOST")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(envvar="PG_PORT")] = 8000,
+    repo: Annotated[str, typer.Option(envvar="PG_REPO", help="Repository of the releases.")] = "",
+    release_dir: Annotated[
+        Path, typer.Option(envvar="PG_RELEASE_DIR", help="Where downloaded releases are kept.")
+    ] = Path("data/serve"),
+    interval: Annotated[
+        int, typer.Option(envvar="PG_CHECK_INTERVAL", help="Seconds between release checks.")
+    ] = 3600,
+) -> None:
+    """Run the REST API and the MCP server (streamable HTTP at /mcp)."""
+    import uvicorn
+
+    from . import release as rel
+    from .api import StaticDatabase, create_app
+    from .serve import ReleaseDatabase
+
+    source = (
+        StaticDatabase(db)
+        if db
+        else ReleaseDatabase(repo or rel.DEFAULT_REPO, release_dir, interval, log=typer.echo)
+    )
+    uvicorn.run(create_app(source), host=host, port=port, proxy_headers=True)
+
+
+@app.command()
+def mcp(
+    db: Annotated[Path, typer.Option(help="Local public-good.sqlite (unpacked).")],
+) -> None:
+    """Run the MCP server over stdio against a local database file."""
+    from .mcp_server import build_server
+    from .queries import Database
+
+    database = Database(db)
+    build_server(lambda: database).run("stdio")
+
+
+@app.command()
 def status(data_dir: DataDir = Path("data")) -> None:
     """Show fetch runs and snapshot counts per source."""
     store = SnapshotStore(data_dir)
@@ -291,7 +346,7 @@ def status(data_dir: DataDir = Path("data")) -> None:
                 f"  {row['source_id']:28} snapshots={row['snapshots']} "
                 f"failures={row['failures']} unchanged={row['unchanged']}"
             )
-    typer.echo(f"blobs: {_count_blobs(store)}")
+    typer.echo(f"blobs: {sum(1 for p in store.blob_dir.glob('*/*') if p.is_file())}")
     store.close()
 
 

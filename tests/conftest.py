@@ -263,3 +263,20 @@ def put_web(store: FakeStore, fetched_at: str = "2026-12-05T12:00:00Z") -> None:
         path = "/" + name.replace("_", "/", 1)
         body = (FIXTURES / f"fund/{name}.html").read_bytes()
         store.put("fund", fund + path, body, fetched_at)
+
+
+@pytest.fixture(scope="session")
+def built_release(tmp_path_factory):
+    """A release build from the stored fixtures: (data dir, build dir). Built once."""
+    from public_good import pipeline
+    from public_good.build import build
+
+    root = tmp_path_factory.mktemp("release")
+    store = FakeStore(root / "data")
+    put_tochno(store)
+    put_web(store)
+    store.close()
+    pipeline.run(list(pipeline.ORDER), store.data_dir, log=lambda _: None)
+    out = store.data_dir / "build" / "2026.12.05"
+    build(store.data_dir, out, "2026.12.05", log=lambda _: None)
+    return store.data_dir, out

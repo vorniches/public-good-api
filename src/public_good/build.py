@@ -43,7 +43,8 @@ PARQUET_ASSET = "parquet.zip"
 MANIFEST = "manifest.json"
 CHANGES = "CHANGES.md"
 ATTRIBUTION = "ATTRIBUTION.md"
-ASSETS = (DB_ASSET, PARQUET_ASSET, MANIFEST, CHANGES, ATTRIBUTION)
+OPENAPI = "openapi.json"
+ASSETS = (DB_ASSET, PARQUET_ASSET, MANIFEST, CHANGES, ATTRIBUTION, OPENAPI)
 
 # Tables in load order, with the columns that make a row unique (the sort key).
 TABLES: dict[str, tuple[str, ...]] = {
@@ -223,6 +224,7 @@ def write_sqlite(path: Path, tables: dict[str, list[dict]]) -> dict[str, int]:
         )
         counts[table] = len(rows)
     _write_fts(con)
+    _write_indexes(con)
     con.commit()
     con.execute("VACUUM")
     con.close()
@@ -259,6 +261,22 @@ def _write_fts(con: sqlite3.Connection) -> None:
           FROM organization o ORDER BY o.id;
         """
     )
+
+
+# Lookup indexes for the API (queries.py). They change the file, not the content hash.
+API_INDEXES = {
+    "territory_parent": "territory (parent_id)",
+    "grant_organization": "grant_application (organization_id, winner)",
+    "grant_territory": "grant_application (territory_id, winner)",
+    "mention_entity": "mention (entity_type, entity_id)",
+    "presence_territory": "presence_claim (territory_id)",
+    "observation_subject": "observation (subject_type, subject_id, indicator_id)",
+}
+
+
+def _write_indexes(con: sqlite3.Connection) -> None:
+    for name, target in API_INDEXES.items():
+        con.execute(f"CREATE INDEX {name} ON {target}")
 
 
 def content_hash(db_path: Path) -> str:
@@ -447,9 +465,12 @@ def build(
     status = source_status(data_dir / "state.db")
     (out_dir / CHANGES).write_text(changes_md(version, current_keys, previous_db), encoding="utf-8")
     (out_dir / ATTRIBUTION).write_text(attribution_md(SOURCES), encoding="utf-8")
+    from .api import write_openapi
+
+    write_openapi(out_dir / OPENAPI)
 
     files = {}
-    for name in (DB_ASSET, PARQUET_ASSET, CHANGES, ATTRIBUTION):
+    for name in (DB_ASSET, PARQUET_ASSET, CHANGES, ATTRIBUTION, OPENAPI):
         path = out_dir / name
         files[name] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
     files[DB_FILE] = {"sha256": sha256_file(db_path), "bytes": db_path.stat().st_size}

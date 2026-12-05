@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .parsers import ParseContext, ParseResult, fund, tochno, x5_navigator, x5_press
+from .parsers import BlobNotLocal, ParseContext, ParseResult, fund, tochno, x5_navigator, x5_press
 from .staging import Staging, UpsertStats
 from .territories import ALIAS_FILE, Resolver, UnresolvedNames, build_spine, load_alias_file
 
@@ -207,10 +207,32 @@ POST_STEPS: dict[str, list[Callable[[Staging], None]]] = {
 }
 
 
+def _unchanged_since_staged(staging: Staging, ctx: ParseContext, exc: BlobNotLocal) -> bool:
+    """True when staging already holds records read from a body with the same hash."""
+    ids = [
+        row[0]
+        for row in staging.rows(
+            "SELECT DISTINCT last_snapshot_id FROM source_record "
+            "WHERE source_id = ? AND removed_at IS NULL",
+            [exc.source_id],
+        )
+    ]
+    return exc.content_sha256 in ctx.staged_content(ids, exc.url)
+
+
 def run(
-    targets: list[str], data_dir: Path | str = "data", log: Callable[[str], None] = print
+    targets: list[str],
+    data_dir: Path | str = "data",
+    log: Callable[[str], None] = print,
+    keep_unchanged_missing: bool = False,
 ) -> tuple[list[TargetReport], str, list[str]]:
-    """Parse the given targets in dependency order; returns reports, content hash, notes."""
+    """Parse the given targets in dependency order; returns reports, content hash, notes.
+
+    With `keep_unchanged_missing`, a parser whose input file is not on disk (left out of
+    the state archive) but has the same content hash as the file its staged records came
+    from is skipped: its records stay as staged. A changed file is fetched in full by the
+    fetcher, so it is on disk.
+    """
     ctx = ParseContext(data_dir, log)
     staging = Staging(data_dir)
     staging.execute(VIEWS)
@@ -222,7 +244,16 @@ def run(
             staging.execute("BEGIN TRANSACTION")
             try:
                 for parser in TARGETS[target]:
-                    result = parser(ctx)
+                    try:
+                        result = parser(ctx)
+                    except BlobNotLocal as exc:
+                        if keep_unchanged_missing and _unchanged_since_staged(staging, ctx, exc):
+                            ctx.note(
+                                f"{exc.source_id}: {exc.url} unchanged since the staged parse "
+                                "and not on disk; staged records kept"
+                            )
+                            continue
+                        raise
                     log(f"  {result.source_id}: {len(result.records)} records")
                     report.stats[result.source_id] = staging.upsert(
                         result.source_id,

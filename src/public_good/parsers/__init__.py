@@ -47,6 +47,20 @@ class MissingSnapshot(Exception):
     pass
 
 
+class BlobNotLocal(MissingSnapshot):
+    """The newest successful snapshot of a URL is recorded, but its body is not on disk.
+
+    A restored state archive leaves out data files over 50 MB (the `pres_grants` archive);
+    a later HEAD that finds the file unchanged points to that missing body.
+    """
+
+    def __init__(self, url: str, source_id: str, content_sha256: str) -> None:
+        super().__init__(f"the body of {url} ({content_sha256[:12]}) is not in the data directory")
+        self.url = url
+        self.source_id = source_id
+        self.content_sha256 = content_sha256
+
+
 class ParseContext:
     """Read access to the snapshot store (data/state.db and data/blobs)."""
 
@@ -81,8 +95,29 @@ class ParseContext:
     def require(self, url: str) -> StoredSnapshot:
         snap = self.newest(url)
         if snap is None:
+            row = self.db.execute(
+                """SELECT source_id, content_sha256 FROM snapshot
+                   WHERE url = ? AND error IS NULL AND content_sha256 IS NOT NULL
+                   ORDER BY fetched_at DESC, id DESC LIMIT 1""",
+                (url,),
+            ).fetchone()
+            if row is not None:
+                raise BlobNotLocal(url, row[0], row[1])
             raise MissingSnapshot(f"no successful snapshot of {url}; run the fetch first")
         return snap
+
+    def staged_content(self, snapshot_ids: list[int], url: str) -> set[str]:
+        """Content hashes of the given snapshots of a URL."""
+        if not snapshot_ids:
+            return set()
+        marks = ", ".join("?" * len(snapshot_ids))
+        return {
+            row[0]
+            for row in self.db.execute(
+                f"SELECT content_sha256 FROM snapshot WHERE url = ? AND id IN ({marks})",
+                (url, *snapshot_ids),
+            )
+        }
 
     def path(self, snap: StoredSnapshot) -> Path:
         return self.data_dir / snap.storage_path

@@ -126,7 +126,8 @@ def release_notes(manifest: dict) -> str:
         "",
         "Файлы: `public-good.sqlite.gz` (база SQLite с полнотекстовым поиском), "
         "`parquet.zip` (по файлу на таблицу), `manifest.json`, `CHANGES.md`, "
-        "`ATTRIBUTION.md`, `state.tar.gz` (состояние конвейера для следующего запуска).",
+        "`ATTRIBUTION.md`, `openapi.json` (описание REST API этой версии), "
+        "`state.tar.gz` (состояние конвейера для следующего запуска).",
         "",
         "Устаревшие источники: " + (", ".join(stale) if stale else "нет") + ".",
     ]

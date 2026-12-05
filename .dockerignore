@@ -1,0 +1,8 @@
+.venv
+data
+.tmp
+.git
+.pytest_cache
+.ruff_cache
+.claude
+**/__pycache__

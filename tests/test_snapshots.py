@@ -71,6 +71,33 @@ def test_head_first_skips_download_when_etag_matches(tmp_path):
     assert again.method == "HEAD" and again.reuse_basis == "head_unchanged" and again.ok
 
 
+def test_head_first_without_local_body(tmp_path):
+    """After a state restore the large file is not on disk: an unchanged HEAD is enough,
+    a changed one downloads the file in full."""
+    etag = ['"e1"']
+    methods = []
+
+    def handler(request):
+        methods.append((request.method, request.headers.get("if-none-match")))
+        return httpx.Response(
+            200, text="" if request.method == "HEAD" else "zip" + etag[0],
+            headers={"etag": etag[0]},
+        )  # fmt: skip
+
+    store, client = make(tmp_path, handler)
+    url = "https://storage.example.org/latest/file.zip"
+    first = store.fetch(client, "tochno_pres_grants", url, head_first=True)
+    (tmp_path / first.storage_path).unlink()
+    again = store.fetch(client, "tochno_pres_grants", url, head_first=True)
+    assert again.reuse_basis == "head_unchanged"
+    assert again.content_sha256 == first.content_sha256
+    etag[0] = '"e2"'
+    changed = store.fetch(client, "tochno_pres_grants", url, head_first=True)
+    assert changed.method == "GET" and changed.content_sha256 != first.content_sha256
+    assert (tmp_path / changed.storage_path).exists()
+    assert methods == [("GET", None), ("HEAD", None), ("HEAD", None), ("GET", None)]
+
+
 def test_failures_are_recorded(tmp_path):
     def handler(request):
         if request.url.path == "/missing":

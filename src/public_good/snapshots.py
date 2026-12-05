@@ -181,7 +181,8 @@ class SnapshotStore:
 
     # snapshot rows
 
-    def last_good(self, url: str) -> Snapshot | None:
+    def last_good(self, url: str, require_body: bool = True) -> Snapshot | None:
+        """Newest successful GET of a URL; with `require_body`, only if its body is on disk."""
         row = self.db.execute(
             """SELECT * FROM snapshot
                WHERE url = ? AND method = 'GET' AND error IS NULL
@@ -189,7 +190,7 @@ class SnapshotStore:
                ORDER BY id DESC LIMIT 1""",
             (url,),
         ).fetchone()
-        if row is None or not (self.data_dir / row["storage_path"]).exists():
+        if row is None or (require_body and not (self.data_dir / row["storage_path"]).exists()):
             return None
         return self._from_row(row)
 
@@ -266,23 +267,27 @@ class SnapshotStore:
         marked reuse_basis='same_content'.
         """
         previous = self.last_good(url)
+        # A HEAD compares with the recorded headers even when the body is not on disk (a
+        # restored state archive leaves out files over 50 MB): an unchanged file is not
+        # downloaded again, and the parse keeps the records staged from it.
+        recorded = previous or (self.last_good(url, require_body=False) if head_first else None)
 
-        if head_first and previous is not None:
+        if head_first and recorded is not None:
             try:
                 with client.open("HEAD", url) as resp:
                     etag = resp.headers.get("etag")
                     modified = resp.headers.get("last-modified")
                     unchanged = resp.status_code == 200 and (
-                        (etag is not None and etag == previous.etag)
+                        (etag is not None and etag == recorded.etag)
                         or (
                             etag is None
                             and modified is not None
-                            and modified == previous.last_modified
+                            and modified == recorded.last_modified
                         )
                     )
                     if unchanged:
                         return self._reuse(
-                            source_id, url, "HEAD", 200, resp, previous, "head_unchanged"
+                            source_id, url, "HEAD", 200, resp, recorded, "head_unchanged"
                         )
             except (httpx.HTTPError, ForbiddenURL) as exc:
                 return self._record(

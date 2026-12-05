@@ -1,0 +1,63 @@
+name: update
+
+# Scheduled operation (master plan, section 6 and phase 7).
+# Every day: the X5 press center and the fund news. Mondays: also the X5 Navigator and
+# the tochno.st datasets. A new data release is published only when the content hash
+# changed and validation passed; otherwise nothing is published. The pipeline state is
+# kept in the `pipeline-state` pre-release for the next run.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "Sources: auto (due today), all, or a comma-separated list of x5-navigator, x5-press, fund, tochno"
+        default: auto
+        required: true
+      publish:
+        description: "Publish a changed build and save the pipeline state"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install
+        run: uv sync --frozen
+
+      - name: Update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCES: ${{ github.event.inputs.sources || 'auto' }}
+          PUBLISH: ${{ github.event_name == 'schedule' || github.event.inputs.publish == 'true' }}
+        run: |
+          flag=""
+          if [ "$PUBLISH" = "true" ]; then flag="--publish"; fi
+          uv run public-good update --sources "$SOURCES" --repo "$GITHUB_REPOSITORY" $flag
+
+      - name: Keep the build report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-report
+          path: |
+            data/build/*/manifest.json
+            data/build/*/validation.json
+            data/build/*/CHANGES.md
+            data/build/*/update.json
+          if-no-files-found: ignore
+          retention-days: 30
