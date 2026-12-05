@@ -167,7 +167,7 @@ Review by the owner (2026-12-05):
 - `curated/indicators.csv`: the 20 indicators accepted as is.
 
 ## Session 3: links and release
-Status: built and validated locally; waiting for the owner's review of the curated files and samples and for confirmation of the first release (not published, not committed)
+Status: done. First release `data-2026.12.05` published on 2026-12-05 from commit `075dc5f`: https://github.com/vorniches/public-good-api/releases/tag/data-2026.12.05
 
 What is done:
 - Program crosswalk (`programs.py`): `curated/program_crosswalk.csv`, 62 canonical programs (29 programs, 9 campaigns, 1 contest, the fund itself, 3 fund directions, 19 X5 ESG programs from the press center tags). Each row lists its source records as `<kind>:<natural key>` (16 X5 projects, 5 «Большая полка» items, 3 fund directions, 8 fund cards, 20 press center tags) and its text aliases. Every source program must be in the file: a new X5 project, fund card or press tag fails the build. A crosswalk row whose source record disappeared is kept, with a build note. The press tag «Общая новость» is not a program.
@@ -185,7 +185,7 @@ What is done:
 - Source state in the manifest: per source the last fetch, the last successful fetch and `stale`. A run fails for a source when a URL that has worked before fails in it; URLs that never worked (the fund's `/directions` index) do not count.
 - CLI: `build`, `validate`, `release`, `sample {mentions|figures}`.
 
-Build `2026.12.05` (local, not published):
+Build `2026.12.05` (published as `data-2026.12.05`):
 
 | Table | Rows |
 |---|---|
@@ -206,7 +206,7 @@ Build `2026.12.05` (local, not published):
 | link | 6 |
 | snapshot / fetch_run | 409 / 1 (the snapshots the records point to) |
 
-- Content hash `f0d8861e5de6cb02e934b59f40b493420980a330cfcb7575cae62783b04cf374`. Files: `public-good.sqlite` 161 MB (largest: source_record 31 MB, grant_application 28 MB, observation 24 MB, their key indexes 24 and 20 MB), `public-good.sqlite.gz` 35.1 MB, `parquet.zip` 14.4 MB. `state.tar.gz` would be 45.8 MB (staging, state.db and 416 newest blobs; the 952 MB `pres_grants` archive left out).
+- Content hash `f0d8861e5de6cb02e934b59f40b493420980a330cfcb7575cae62783b04cf374`. Files: `public-good.sqlite` 161 MB (largest: source_record 31 MB, grant_application 28 MB, observation 24 MB, their key indexes 24 and 20 MB), `public-good.sqlite.gz` 35.1 MB, `parquet.zip` 14.4 MB. `state.tar.gz` 45.8 MB (418 files: staging, state.db and 416 newest blobs; the 952 MB `pres_grants` archive left out).
 - Mentions by method: programs: dictionary 866 (`unique_name`), press tag 769 and own page 16 (`identifier`); territories: regions 1,444, towns 1,655 (`unique_name`), in 739 documents; organizations: the fund 309 (`identifier`), quoted names 142 `unique_name` and 532 `candidate` (465 of them are «Банк еды «Русь»»: 155 documents × the 3 INNs of that name in Moscow, St Petersburg and Chelyabinsk).
 - Reported figures: tonnes 671, people 330, stores 244, regions 180, kilograms 145 (1,570).
 - Stale sources: none.
@@ -224,7 +224,7 @@ Acceptance:
    - Simulated source failure (`tests/test_build.py`): an X5 page returning 403 and a fund news page returning 404 in a later run; the parse keeps the last good records, the build has the same record counts and content hash, the manifest marks `x5_navigator` and `fund` stale with the earlier `last_success_at`. A URL that never worked does not make a source stale.
    - Simulated large drop: validation against a previous release with more records fails `volume_guard`, and `release` refuses the build.
    - Building twice from the same staging gives the same content hash (and byte-identical files), on the fixtures in tests and on the real data.
-   - Download of `/releases/latest/download/public-good.sqlite.gz` and its checksum: not done yet; it runs as part of `release` once the owner confirms.
+   - Download of https://github.com/vorniches/public-good-api/releases/latest/download/public-good.sqlite.gz after publication: SHA-256 `a2f749ef7a5266a3781fe46cb8e12c18c4ac14f46fc6839294d8c32e728df5c8`, equal to `manifest.json`.
 3. `uv run pytest`: 103 passed. `uv run ruff check`: clean.
 
 Figures review (task 3):
@@ -232,7 +232,7 @@ Figures review (task 3):
 - Round 2 (`curated/review/figures_sample_2026-12-05.csv`, 50 figures, new seed, build `6845bb50…`): 50 correct. Every number, unit and multiplier is read as written; 4 of them are amounts that are not program results (a quote about washing powder, Lake Baikal visitors, an employer size category), which is what "reported" means here: the figure is what the release says, with its sentence.
 
 Deviations from the session document:
-- Organization confidence for a single INN: `unique_name` needs the quoted name to appear in texts of both X5 (press center or Navigator) and the fund; a name seen in one of them only is `candidate` (weak evidence, master plan section 4). This is the rule that separates case 5 from case 6, since both names map to exactly one INN in all of `pres_grants`, winners and not. Needs the owner's decision.
+- Organization confidence for a single INN: `unique_name` needs the quoted name to appear in texts of both X5 (press center or Navigator) and the fund; a name seen in one of them only is `candidate` (weak evidence, master plan section 4). This is the rule that separates case 5 from case 6, since both names map to exactly one INN in all of `pres_grants`, winners and not. Kept for the first release; the owner may revisit it.
 - Figures come from the press release title and `contentRu`, not from fund news (the session document limits task 3 to press releases).
 - Press center program tags became canonical programs of kind `x5_esg_program`: the JSON field is the X5 ESG program, and mentions by tag are `identifier` (the source's own field). Only «Корпоративное волонтёрство» merges with a Navigator project of the same name.
 - The content hash leaves out our own observation times (the `snapshot` and `fetch_run` tables, `source_record.last_seen_at`, `last_snapshot_id`, `missing_count`), so a fetch that finds nothing new keeps the hash (phase 7). The manifest lists the exclusions.
@@ -249,8 +249,8 @@ Schema amendments (schema 1.2.0):
 - Program kinds are the crosswalk kinds (`program`, `campaign`, `contest`, `fund`, `fund_direction`, `x5_esg_program`).
 
 Open items:
-- For the owner: review `curated/program_crosswalk.csv`, `curated/program_relations.csv` (the 4 `judgement` rows in particular), the labels in `curated/review/mentions_sample_2026-12-05.csv`, `curated/review/figures_sample_2026-12-05_round1.csv` and `curated/review/figures_sample_2026-12-05.csv`, the corroboration rule above, and the first release before `uv run public-good release --yes`.
-- After publication: record the tag, the URL and the checksum check here.
+- Owner review: the owner confirmed the first release on 2026-12-05. The crosswalk, the relations (including the 4 `judgement` rows), the sample labels and the corroboration rule went out as built; corrections go into later releases.
+- Organizations whose registered names differ under one INN stay as separate names of one organization (owner, 2026-12-05: kept as material for investigation). Keeping both OGRNs of the 2 INNs that have two is deferred.
 - Session 4: a fresh machine restores `state.tar.gz` without the `pres_grants` archive, and `parse tochno` reads all four tochno.st files. The scheduled run must skip parsing a source whose input snapshots are unchanged (`parse_input`), or fetch the archive again when its ETag changed.
 - `candidate` organization rows are mostly «Банк еды «Русь»» (3 INNs); the API should show candidates only on request, as the master plan says.
 - 10 unresolved town hits (Киров ×7, Зеленогорск, Гурьевск, Благовещенск) stay unresolved by design.
