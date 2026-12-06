@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse
 
 from . import models as m
 from . import queries as q
+from . import site
 
 API_TITLE = "Public Good API"
 API_VERSION = "1.0.0"
@@ -160,16 +161,19 @@ def create_app(source: DatabaseSource, mcp: bool = True) -> FastAPI:
             responses=ERRORS,
         )
 
-    @app.get("/", include_in_schema=False)
     def root() -> dict:
         return {
             "name": API_TITLE,
             "docs": "/docs",
+            "llms": "/llms.txt",
             "openapi": "/openapi.json",
             "api": "/v1",
             "mcp": "/mcp",
             "dataset_version": db().version,
         }
+
+    # Pages, llms.txt and discovery documents; `/` still answers JSON on Accept: application/json.
+    site.install(app, root)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict:
