@@ -40,7 +40,8 @@ def test_page_html_and_markdown_agree(client, page):
     md = client.get(page.md_path)
     assert md.status_code == 200
     assert md.headers["content-type"].startswith("text/markdown")
-    assert md.text == page.markdown()
+    assert md.text == page.markdown_document()
+    assert md.text.startswith("---\ntitle: ")
 
     negotiated = client.get(page.path, headers={"Accept": "text/markdown"})
     assert negotiated.headers["content-type"].startswith("text/markdown")
@@ -75,7 +76,8 @@ def test_llms_txt(client):
     r = client.get("/llms.txt")
     assert r.status_code == 200
     assert r.text.startswith("# Public Good API\n\n> ")
-    assert "## Когда использовать" in r.text and "## Когда не использовать" in r.text
+    assert "## Когда использовать (when to use)" in r.text
+    assert "## Когда не использовать (when not to use)" in r.text
     for tool in site.MCP_TOOLS:
         assert f"`{tool}`" in r.text
     # Every link on this host resolves.
@@ -145,11 +147,13 @@ def test_mcp_still_answers_next_to_server_card(client):
 
 
 def test_unknown_paths_get_markdown_404(client):
-    for path in ["/nope", "/v1/nope", "/about/x"]:
+    for path in ["/nope", "/about/x"]:
         r = client.get(path)
         assert r.status_code == 404, path
         assert r.headers["content-type"].startswith("text/markdown")
         assert "/llms.txt" in r.text
+    r = client.get("/v1/nope")
+    assert r.status_code == 404 and r.json()["openapi"] == "/openapi.json"
     # Known /v1 routes keep their JSON errors.
     r = client.get("/v1/territories/does-not-exist")
     assert r.status_code == 404 and r.headers["content-type"] == "application/json"

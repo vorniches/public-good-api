@@ -73,6 +73,15 @@ class Page:
     def markdown(self) -> str:
         return self.body.replace("{base}", BASE_URL).strip() + "\n"
 
+    def markdown_document(self) -> str:
+        """The Markdown representation: front matter, then the same body as the HTML."""
+        front = (
+            f"---\ntitle: {json.dumps(self.title, ensure_ascii=False)}\n"
+            f"description: {json.dumps(self.description, ensure_ascii=False)}\n"
+            f"canonical: {BASE_URL}{self.path}\nlang: ru\n---\n\n"
+        )
+        return front + self.markdown()
+
 
 HOME = Page(
     path="/",
@@ -355,7 +364,13 @@ def markdown_to_html(md: str) -> str:
 
 
 def json_ld() -> dict:
-    creator = {"@type": "Person", "name": "vorniches", "url": "https://github.com/vorniches"}
+    creator = {
+        "@type": "Person",
+        "name": "vorniches",
+        "url": "https://github.com/vorniches",
+        "sameAs": ["https://github.com/vorniches"],
+        "description": "Автор и сопровождающий проекта Public Good API.",
+    }
     free = {"@type": "Offer", "price": "0", "priceCurrency": "RUB"}
     return {
         "@context": "https://schema.org",
@@ -510,7 +525,7 @@ MARKDOWN = "text/markdown; charset=utf-8"
 def page_response(p: Page, as_markdown: bool) -> Response:
     headers = {"Link": page_links(p), "Vary": "Accept"}
     if as_markdown:
-        return Response(p.markdown(), media_type=MARKDOWN, headers=headers)
+        return Response(p.markdown_document(), media_type=MARKDOWN, headers=headers)
     return Response(render_html(p), media_type="text/html; charset=utf-8", headers=headers)
 
 
@@ -524,7 +539,7 @@ def llms_txt() -> str:
 > «Выручаем», президентские гранты, региональная статистика и муниципальная демография) с
 > источником у каждой записи. REST API, MCP-сервер и дамп; бесплатно, без ключей.
 
-## Когда использовать
+## Когда использовать (when to use)
 
 Используйте этот сервис, когда нужно проверяемо ответить на вопросы:
 
@@ -539,7 +554,7 @@ def llms_txt() -> str:
 
 {queries}
 
-## Когда не использовать
+## Когда не использовать (when not to use)
 
 - Чтобы узнать, выполнен ли проект с грантом и чего он достиг: отчётов о выполнении в
   источниках нет, есть только победившие заявки.
@@ -718,13 +733,18 @@ def install(app: FastAPI, root_json) -> None:
     )
 
     @app.middleware("http")
-    async def markdown_not_found(request: Request, call_next):
-        """Unknown paths get a Markdown 404 with links instead of plain text; /mcp is left alone."""
+    async def helpful_not_found(request: Request, call_next):
+        """Unknown paths get a 404 with links: JSON under /v1, Markdown elsewhere, not /mcp."""
         response = await call_next(request)
         if (
             response.status_code == 404
             and not request.url.path.startswith("/mcp")
             and response.headers.get("content-type", "").startswith("text/plain")
         ):
+            if request.url.path.startswith("/v1/"):
+                return JSONResponse(
+                    {"detail": "Not Found", "docs": "/docs", "openapi": "/openapi.json"},
+                    status_code=404,
+                )
             return Response(NOT_FOUND_MD, status_code=404, media_type=MARKDOWN)
         return response
